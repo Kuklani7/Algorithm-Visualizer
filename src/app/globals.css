@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --raised: #edf1f6;
+  --line: #d5dde8;
+  --fg: #0f172a;
+  --muted: #4f5d73;
+  --primary: #047857;
+  --on-primary: #ffffff;
+  --secondary: #2563eb;
+  --highlight: #a34a06;
+  --grid: rgb(15 23 42 / 0.055);
+
+  --unvisited-fill: #e2e8f0;
+  --unvisited-stroke: #64748b;
+  --unvisited-text: #0f172a;
+  --discovered-fill: #dbeafe;
+  --discovered-stroke: #2563eb;
+  --discovered-text: #1e3a8a;
+  --current-fill: #fbbf24;
+  --current-stroke: #b45309;
+  --current-text: #1c1303;
+  --completed-fill: #a7f3d0;
+  --completed-stroke: #047857;
+  --completed-text: #053b2b;
+  --edge-inactive: #94a3b8;
+  --edge-active: #7c3aed;
+  --edge-tree: #059669;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #090e1a;
+  --surface: #111827;
+  --raised: #1a2437;
+  --line: #263248;
+  --fg: #f8fafc;
+  --muted: #9aa8bd;
+  --primary: #10b981;
+  --on-primary: #04150f;
+  --secondary: #60a5fa;
+  --highlight: #f59e0b;
+  --grid: rgb(148 163 184 / 0.06);
+
+  --unvisited-fill: #1e293b;
+  --unvisited-stroke: #7486a0;
+  --unvisited-text: #f1f5f9;
+  --discovered-fill: #1e3a8a;
+  --discovered-stroke: #60a5fa;
+  --discovered-text: #eff6ff;
+  --current-fill: #f59e0b;
+  --current-stroke: #fcd34d;
+  --current-text: #1c1303;
+  --completed-fill: #065f46;
+  --completed-stroke: #34d399;
+  --completed-text: #ecfdf5;
+  --edge-inactive: #47556b;
+  --edge-active: #a78bfa;
+  --edge-tree: #10b981;
+}
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-highlight: var(--highlight);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  button:not(:disabled),
+  label:has(input:not(:disabled)),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+  }
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Graph rendering. Status is also conveyed by rings, badges, dashes and thickness. */
+.vertex circle,
+.vertex text,
+.edge-line {
+  transition:
+    fill 200ms ease,
+    stroke 200ms ease,
+    stroke-width 200ms ease,
+    opacity 200ms ease;
+}
+.vertex-unvisited,
+.vertex-unreachable {
+  --v-fill: var(--unvisited-fill);
+  --v-stroke: var(--unvisited-stroke);
+  --v-text: var(--unvisited-text);
+}
+.vertex-discovered {
+  --v-fill: var(--discovered-fill);
+  --v-stroke: var(--discovered-stroke);
+  --v-text: var(--discovered-text);
+}
+.vertex-current {
+  --v-fill: var(--current-fill);
+  --v-stroke: var(--current-stroke);
+  --v-text: var(--current-text);
+}
+.vertex-completed {
+  --v-fill: var(--completed-fill);
+  --v-stroke: var(--completed-stroke);
+  --v-text: var(--completed-text);
+}
+.vertex:focus,
+.edge:focus {
+  outline: none;
+}
+.vertex .focus-ring,
+.edge .focus-ring {
+  opacity: 0;
+}
+.vertex:focus-visible .focus-ring,
+.edge:focus-visible .focus-ring {
+  opacity: 1;
+}
+.edge-inactive {
+  --e-stroke: var(--edge-inactive);
+}
+.edge-active {
+  --e-stroke: var(--edge-active);
+}
+.edge-tree {
+  --e-stroke: var(--edge-tree);
+}
+.edge-active .edge-line {
+  stroke-dasharray: 9 6;
+  animation: edge-flow 700ms linear infinite;
+}
+.current-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: current-pulse 1.4s ease-in-out infinite;
+}
+.graph-halo {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+@keyframes current-pulse {
+  50% {
+    transform: scale(1.1);
+    opacity: 0.45;
+  }
+}
+
+.timeline {
+  appearance: none;
+  height: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+.timeline::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--progress, 0%),
+    var(--line) var(--progress, 0%)
+  );
+}
+.timeline::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.timeline::-moz-range-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+.timeline::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  background: var(--surface);
+}
+.timeline::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  background: var(--surface);
+}
+.timeline:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

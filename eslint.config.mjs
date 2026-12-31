@@ -1,0 +1,23 @@
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
+
+const config = [
+  { ignores: [".next/**", "node_modules/**", "coverage/**", "next-env.d.ts"] },
+  ...nextVitals,
+  ...nextTypescript,
+  prettier,
+  {
+    // Algorithms and the engine must stay free of React, the DOM and app state.
+    files: ["src/algorithms/**", "src/engine/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["react", "react-dom", "@/components/*", "@/store/*", "@/hooks/*"] },
+      ],
+      "no-restricted-globals": ["error", "window", "document"],
+    },
+  },
+];
+
+export default config;
