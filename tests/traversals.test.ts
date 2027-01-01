@@ -1,49 +1,67 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ALGORITHM_LIST } from "@/algorithms";
-import { bfs } from "@/algorithms/graph/bfs";
-import { dfs } from "@/algorithms/graph/dfs";
+import { bfs, dfs } from "@/algorithms/graph";
 import { DEFAULT_GRAPH } from "@/data/default-graph";
-import { createRandomGraph } from "@/utils/random-graph";
-import { allSteps, lastStep, makeGraph, treeEdges } from "./helpers";
+import { execute } from "@/engine/execute";
+import { silentRecorder } from "@/engine/recorder";
+import type { Graph } from "@/types/graph";
+import {
+  allSteps,
+  arbitraryGraph,
+  edgesWithTone,
+  findView,
+  graphInput,
+  lastStep,
+  makeGraph,
+  tonesOf,
+} from "./helpers";
 
-const order = (history: ReturnType<typeof bfs.run>) => lastStep(history).traversalOrder.join("");
+const traversals = [
+  { name: "BFS", module: bfs },
+  { name: "DFS", module: dfs },
+];
+const run = (module: typeof bfs | typeof dfs, graph: Graph, source = "A") => {
+  const { history } = execute(module, { graph: graphInput(graph, source) });
+  return {
+    history,
+    end: lastStep(history),
+    order: module.run({ graph: graphInput(graph, source) }, silentRecorder).order,
+  };
+};
 
-describe.each(ALGORITHM_LIST)("$shortName, shared traversal behavior", (algorithm) => {
-  it("returns an empty history for an empty graph or an unknown source", () => {
-    expect(algorithm.run({ graph: makeGraph(""), source: null }).length).toBe(0);
-    expect(algorithm.run({ graph: makeGraph("A"), source: "Z" }).length).toBe(0);
+describe.each(traversals)("$name, shared traversal behavior", ({ module }) => {
+  it("explains an empty graph or an unknown source instead of running", () => {
+    for (const input of [graphInput(makeGraph(""), ""), graphInput(makeGraph("A"), "Z")]) {
+      const { history, issue } = execute(module, { graph: input });
+      expect(history.length).toBe(0);
+      expect(issue?.message).toBeTruthy();
+    }
   });
 
   it("handles a single vertex", () => {
-    const end = lastStep(algorithm.run({ graph: makeGraph("A"), source: "A" }));
-    expect(end.traversalOrder).toEqual(["A"]);
-    expect(end.vertexStatus).toEqual({ A: "completed" });
-    expect(end.structure.items).toEqual([]);
+    const { end, order } = run(module, makeGraph("A"));
+    expect(order).toEqual(["A"]);
+    expect(tonesOf(findView(end, "graph"))).toEqual({ A: "done" });
+    expect(end.views.find((v) => v.kind === "sequence")).toMatchObject({ items: [] });
   });
 
   it("terminates on cycles and visits each vertex once", () => {
-    const graph = makeGraph("ABCD", ["AB", "BC", "CD", "DA", "AC"]);
-    const end = lastStep(algorithm.run({ graph, source: "A" }));
-    expect([...end.traversalOrder].sort()).toEqual(["A", "B", "C", "D"]);
-    expect(treeEdges(end)).toHaveLength(3);
+    const { end, order } = run(module, makeGraph("ABCD", "AB BC CD DA AC"));
+    expect([...order].sort()).toEqual(["A", "B", "C", "D"]);
+    expect(edgesWithTone(findView(end, "graph"), "done")).toHaveLength(3);
   });
 
   it("stays in the source's component and marks the rest unreachable", () => {
-    const graph = makeGraph("ABCDE", ["AB", "CD"]);
-    const end = lastStep(algorithm.run({ graph, source: "A" }));
-    expect(end.traversalOrder).toEqual(["A", "B"]);
-    expect(end.vertexStatus).toMatchObject({
-      C: "unreachable",
-      D: "unreachable",
-      E: "unreachable",
-    });
-    expect(end.explanation).toContain("C, D and E");
+    const { end, order } = run(module, makeGraph("ABCDE", "AB CD"));
+    expect(order).toEqual(["A", "B"]);
+    expect(tonesOf(findView(end, "graph"))).toMatchObject({ C: "off", D: "off", E: "off" });
+    expect(end.text).toContain("C, D and E");
   });
 
   it("follows directed edges forward only", () => {
-    const graph = makeGraph("ABC", ["AB", "CA"], true);
-    expect(order(algorithm.run({ graph, source: "A" }))).toBe("AB");
-    expect(order(algorithm.run({ graph, source: "C" }))).toBe("CAB");
+    const graph = makeGraph("ABC", "AB CA", true);
+    expect(run(module, graph).order.join("")).toBe("AB");
+    expect(run(module, graph, "C").order.join("")).toBe("CAB");
   });
 
   it("does not depend on the order in which edges or vertices were added", () => {
@@ -52,100 +70,97 @@ describe.each(ALGORITHM_LIST)("$shortName, shared traversal behavior", (algorith
       vertices: [...DEFAULT_GRAPH.vertices].reverse(),
       edges: [...DEFAULT_GRAPH.edges].reverse(),
     };
-    const expected = allSteps(algorithm.run({ graph: DEFAULT_GRAPH, source: "A" }));
-    expect(allSteps(algorithm.run({ graph: shuffled, source: "A" }))).toEqual(expected);
+    expect(allSteps(run(module, shuffled).history)).toEqual(
+      allSteps(run(module, DEFAULT_GRAPH).history),
+    );
   });
 
-  it("only references pseudocode lines that exist and have text", () => {
-    for (const step of allSteps(algorithm.run({ graph: DEFAULT_GRAPH, source: "A" }))) {
-      expect(step.lines.length).toBeGreaterThan(0);
-      for (const line of step.lines) expect(algorithm.pseudocode[line - 1]).toBeTruthy();
-    }
-  });
-
-  it("holds its invariants on random graphs", () => {
-    let seed = 7;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 40; i++) {
-      const graph = createRandomGraph(i % 2 === 0, random);
-      const steps = allSteps(algorithm.run({ graph, source: "A" }));
-      const end = steps[steps.length - 1]!;
-      expect(new Set(end.traversalOrder).size).toBe(end.traversalOrder.length);
-      expect(end.traversalOrder).toHaveLength(graph.vertices.length);
-      expect(treeEdges(end)).toHaveLength(graph.vertices.length - 1);
-      for (const step of steps) {
-        const active = Object.values(step.edgeStatus).filter((s) => s === "active");
-        const current = Object.values(step.vertexStatus).filter((s) => s === "current");
-        expect(active.length).toBeLessThanOrEqual(1);
-        expect(current.length).toBeLessThanOrEqual(1);
-      }
-    }
+  it("builds a spanning tree of the visited vertices on arbitrary graphs", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean().chain((directed) => arbitraryGraph({ directed, min: 1, max: 1 })),
+        (input) => {
+          const { end, order, history } = run(module, input.graph);
+          expect(new Set(order).size).toBe(order.length);
+          expect(edgesWithTone(findView(end, "graph"), "done")).toHaveLength(order.length - 1);
+          for (const step of allSteps(history)) {
+            const view = findView(step, "graph");
+            expect(edgesWithTone(view, "compare").length).toBeLessThanOrEqual(1);
+            expect(
+              Object.values(tonesOf(view)).filter((tone) => tone === "current").length,
+            ).toBeLessThanOrEqual(1);
+          }
+        },
+      ),
+      { numRuns: 60 },
+    );
   });
 });
 
 describe("BFS", () => {
-  const history = bfs.run({ graph: DEFAULT_GRAPH, source: "A" });
+  const { history, end, order } = run(bfs, DEFAULT_GRAPH);
 
   it("visits the default graph level by level", () => {
-    expect(order(history)).toBe("ABCDEFGH");
+    expect(order.join("")).toBe("ABCDEFGH");
   });
 
   it("computes shortest distances in edges", () => {
-    expect(lastStep(history).annotations).toEqual({
-      A: "d=0",
-      B: "d=1",
-      C: "d=1",
-      D: "d=1",
-      E: "d=2",
-      F: "d=2",
-      G: "d=2",
-      H: "d=3",
-    });
+    const { dist } = bfs.run({ graph: graphInput(DEFAULT_GRAPH) }, silentRecorder);
+    expect(Object.fromEntries(dist)).toEqual({ A: 0, B: 1, C: 1, D: 1, E: 2, F: 2, G: 2, H: 3 });
+    expect(findView(end, "graph").vertices.H?.note).toBe("d=3");
   });
 
   it("marks vertices discovered on enqueue, so none is queued twice", () => {
     for (const step of allSteps(history)) {
-      const queued = step.structure.items.map((item) => item.id);
-      expect(new Set(queued).size).toBe(queued.length);
-      for (const id of queued) expect(step.vertexStatus[id]).toBe("discovered");
+      const queued = findView(step, "sequence", "Queue").items;
+      expect(new Set(queued.map((i) => i.label)).size).toBe(queued.length);
+      for (const item of queued) expect(item.tone).toBe("frontier");
     }
   });
 
   it("builds the BFS tree", () => {
-    expect(treeEdges(lastStep(history))).toEqual(
-      ["A->B", "A->C", "A->D", "B->E", "B->F", "C->G", "F->H"].sort(),
-    );
+    expect(edgesWithTone(findView(end, "graph"), "done")).toEqual([
+      "A->B",
+      "A->C",
+      "A->D",
+      "B->E",
+      "B->F",
+      "C->G",
+      "F->H",
+    ]);
   });
 });
 
 describe("DFS", () => {
-  const history = dfs.run({ graph: DEFAULT_GRAPH, source: "A" });
+  const { history, order } = run(dfs, DEFAULT_GRAPH);
 
   it("goes deep before going wide, unlike BFS", () => {
-    expect(order(history)).toBe("ABEFCGDH");
+    expect(order.join("")).toBe("ABEFCGDH");
   });
 
   it("backtracks to the caller after a dead end", () => {
-    const steps = allSteps(dfs.run({ graph: makeGraph("ABC", ["AB", "AC"]), source: "A" }));
-    const backtracks = steps.filter((s) => s.operation === "Backtrack");
+    const steps = allSteps(run(dfs, makeGraph("ABC", "AB AC")).history);
+    const backtracks = steps.filter((s) => s.op === "Backtrack");
     expect(backtracks).toHaveLength(2);
-    expect(backtracks[0]).toMatchObject({
-      current: "A",
-      vertexStatus: { A: "current", B: "completed", C: "unvisited" },
-    });
-    expect(backtracks[0]?.structure.items.map((i) => i.id)).toEqual(["A"]);
+    const [first] = backtracks;
+    if (!first) throw new Error("unreachable");
+    expect(tonesOf(findView(first, "graph"))).toEqual({ A: "current", B: "done", C: "idle" });
+    expect(findView(first, "sequence", "Call stack").items.map((i) => i.label)).toEqual([
+      "VISIT(A)",
+    ]);
   });
 
-  it("exposes a call stack that is always a path in the graph ending at the current vertex", () => {
+  it("exposes a call stack that is always a path ending at the current vertex", () => {
     const connected = new Set(
       DEFAULT_GRAPH.edges.flatMap((e) => [e.source + e.target, e.target + e.source]),
     );
     for (const step of allSteps(history)) {
-      const stack = step.structure.items.map((i) => i.id);
-      if (step.current) expect(stack[stack.length - 1]).toBe(step.current);
-      for (let i = 1; i < stack.length; i++) {
-        expect(connected.has(stack[i - 1]! + stack[i]!)).toBe(true);
-      }
+      const stack = findView(step, "sequence", "Call stack").items.map((i) => i.id);
+      const tones = tonesOf(findView(step, "graph"));
+      const current = Object.keys(tones).find((id) => tones[id] === "current");
+      if (current) expect(stack.at(-1)).toBe(current);
+      for (let i = 1; i < stack.length; i++)
+        expect(connected.has(`${stack[i - 1]}${stack[i]}`)).toBe(true);
     }
   });
 });

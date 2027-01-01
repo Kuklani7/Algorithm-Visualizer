@@ -11,10 +11,11 @@ import {
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { GraphScene } from "@/components/visualization/graph-scene";
-import { Legend } from "@/components/visualization/legend";
 import { useGraphViewport } from "@/hooks/use-graph-viewport";
-import { selectStep, usePlaygroundStore } from "@/store/playground-store";
-import type { Edge, Point, Selection, Vertex } from "@/types/graph";
+import { useWorkspaceStore } from "@/store/workspace-store";
+import type { Edge, GraphInput, Point, Selection, Vertex } from "@/types/graph";
+import type { GraphField } from "@/types/input";
+import type { GraphView } from "@/types/view";
 import { findFreePosition } from "@/utils/graph";
 import { ModeInstruction } from "./mode-instruction";
 import { ModeToolbar } from "./mode-toolbar";
@@ -37,15 +38,24 @@ interface Drag {
   moved: boolean;
 }
 
-export function GraphCanvas() {
-  const store = usePlaygroundStore();
-  const step = usePlaygroundStore(selectStep);
-  const { graph, mode, edgeSource, selection } = store;
+interface GraphCanvasProps {
+  input: GraphInput;
+  field: GraphField;
+  view: GraphView | null;
+}
+
+export function GraphCanvas({ input, field, view }: GraphCanvasProps) {
+  const mode = useWorkspaceStore((s) => s.mode);
+  const edgeSource = useWorkspaceStore((s) => s.edgeSource);
+  const selection = useWorkspaceStore((s) => s.selection);
+  const layoutVersion = useWorkspaceStore((s) => s.layoutVersion);
+  const store = useWorkspaceStore.getState();
+  const { graph } = input;
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
-  const viewport = useGraphViewport(svgRef, graph.vertices, store.layoutVersion);
+  const viewport = useGraphViewport(svgRef, graph.vertices, layoutVersion);
   const { transform, toGraphPoint } = viewport;
 
   const activate = (target: Selection) => {
@@ -54,7 +64,10 @@ export function GraphCanvas() {
     else if (target.kind === "vertex" && mode === "add-edge") {
       setPointer(null);
       store.pickEdgeEndpoint(target.id);
-    } else if (target.kind === "vertex" && mode === "set-start") store.setStart(target.id);
+    } else if (target.kind === "vertex" && mode === "set-start")
+      store.setEndpoint("source", target.id);
+    else if (target.kind === "vertex" && mode === "set-target")
+      store.setEndpoint("target", target.id);
   };
 
   const onItemKeyDown = (event: KeyboardEvent, target: Selection) => {
@@ -93,9 +106,10 @@ export function GraphCanvas() {
           return;
         const distance = Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY);
         if (!drag.moved && distance < DRAG_THRESHOLD_PX) return;
-        drag.moved = true;
         const at = toGraphPoint(event.clientX, event.clientY);
-        store.moveVertex(vertex.id, { x: at.x + drag.offset.x, y: at.y + drag.offset.y });
+        const position = { x: at.x + drag.offset.x, y: at.y + drag.offset.y };
+        store.moveVertex(vertex.id, position, !drag.moved);
+        drag.moved = true;
       },
       onClick: () => {
         const wasDragged = dragRef.current?.moved;
@@ -106,10 +120,9 @@ export function GraphCanvas() {
         const direction = ARROWS[event.key];
         if (direction && mode === "select") {
           event.preventDefault();
-          store.moveVertex(vertex.id, {
-            x: vertex.x + direction.x * KEYBOARD_MOVE,
-            y: vertex.y + direction.y * KEYBOARD_MOVE,
-          });
+          const x = vertex.x + direction.x * KEYBOARD_MOVE;
+          const y = vertex.y + direction.y * KEYBOARD_MOVE;
+          store.moveVertex(vertex.id, { x, y }, !event.repeat);
         } else onItemKeyDown(event, target);
       },
     };
@@ -123,6 +136,9 @@ export function GraphCanvas() {
       tabIndex: 0,
       className: "cursor-pointer",
       onClick: () => activate(target),
+      onDoubleClick: () => {
+        if (mode === "select" && field.weighted) document.getElementById("edge-weight")?.focus();
+      },
       onKeyDown: (event: KeyboardEvent) => onItemKeyDown(event, target),
     };
   };
@@ -168,16 +184,18 @@ export function GraphCanvas() {
                 y1={edgeStart.y}
                 x2={pointer.x}
                 y2={pointer.y}
-                stroke="var(--edge-active)"
+                stroke="var(--compare-stroke)"
                 strokeWidth={2.5}
                 strokeDasharray="6 5"
                 pointerEvents="none"
               />
             )}
             <GraphScene
-              graph={graph}
-              step={step}
-              startId={store.startId}
+              input={input}
+              view={view}
+              showWeights={field.weighted}
+              showSource={field.needsSource}
+              showTarget={field.needsTarget}
               selection={edgeSource ? { kind: "vertex", id: edgeSource } : selection}
               vertexProps={vertexProps}
               edgeProps={edgeProps}
@@ -188,15 +206,12 @@ export function GraphCanvas() {
 
       {graph.vertices.length === 0 && (
         <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-20 text-center text-sm text-muted">
-          This graph is empty. Choose Add vertex and click the canvas, or reset the example.
+          This graph is empty. Choose Add vertex and click the canvas, or reset to the example.
         </p>
       )}
 
-      <ModeInstruction />
-      <ModeToolbar />
-      <div className="absolute right-16 bottom-3 left-3 w-fit rounded-lg border bg-surface/95 px-3 py-1.5 shadow-sm">
-        <Legend />
-      </div>
+      <ModeInstruction input={input} field={field} />
+      <ModeToolbar field={field} />
       <div
         role="group"
         aria-label="Zoom"

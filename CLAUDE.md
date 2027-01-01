@@ -1,49 +1,49 @@
 # AlgoScope
 
-Interactive algorithm visualizer. Phase 1 covers BFS and DFS. Later phases are in `ROADMAP.md`; do
-not start them unless asked.
+Interactive algorithm visualizer: 50 algorithms and 9 data structures. Phases 1 to 3 are done. Later
+phases are in `ROADMAP.md`; do not start them unless asked. Details are in `docs/`.
 
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm start`
 - `npm test`, `npm run typecheck`, `npm run lint`, `npm run format`
+- `npm run test:e2e` (builds first, needs Chrome), `npm run test:reference` (needs Python)
 
-Before calling work finished, run tests, typecheck, lint and build.
+Before calling work finished, run unit tests, typecheck, lint, build, and the browser tests if the UI
+or an algorithm changed. One unit test file: `node scripts/vitest.mjs run tests/<name>`.
 
 ## Architecture
 
-Data flows one way: `graph + algorithm + start` → `run()` → `ExecutionHistory` → `step` → rendering.
+Data flows one way: `input values` → `execute()` → `ExecutionHistory` → `step.views` → renderers.
 
 - `src/algorithms/` and `src/engine/` are pure TypeScript. ESLint blocks React, DOM and store imports.
-- `src/engine/playback.ts` holds pure transitions. `usePlaybackTimer` owns the only playground timer.
-- `src/store/playground-store.ts` is the only place that runs algorithms for the playground. Every
-  structural change goes through `withExecution`, which rebuilds the history and stops playback.
-  Moving a vertex deliberately does not.
-- `src/components/visualization/graph-scene.tsx` draws any graph at any step. The home page and the
-  playground share it.
+- `catalog.ts` holds metadata only, because the landing page imports it. `loaders.ts` loads the code.
+- An algorithm declares `fields`; the input panel and the validation are generated from them.
+- A step contains typed views (`src/types/view.ts`). Renderers know views, never algorithms.
+- `src/store/workspace-store.ts` is the only place that executes. Every change of input runs the
+  algorithm again and stops playback. Moving a vertex deliberately does not.
+- `usePlaybackTimer` owns the only workspace timer. `engine/playback.ts` holds pure transitions.
+- `src/content/` is prose, imported by server components only. `src/content/code/` is reference code
+  that is displayed but never executed by the app.
 
-## Adding a graph algorithm
+To add an algorithm, follow `docs/adding-an-algorithm.md`. The type checker and
+`tests/registry.test.ts` report most omissions.
 
-1. Create `src/algorithms/graph/<id>.ts` exporting an `AlgorithmDefinition`. Traversals can reuse
-   `TraversalState`; others can use `TraceRecorder` directly.
-2. Add the id to `AlgorithmId` and the definition to `ALGORITHMS`.
-3. Add its text to `ALGORITHM_CONTENT`; the type checker requires it.
-4. Add tests. The shared suite in `tests/traversals.test.ts` runs for every registered algorithm, so
-   split it if the new algorithm is not a single-source traversal.
+## Rules for `run()`
 
-Rules for `run()`:
-
-- Deterministic: visit neighbors alphabetically, using `buildAdjacencyList`.
-- Return an empty history when there is no valid source.
-- Every step has at least one pseudocode line and a full-sentence explanation.
+- Deterministic: visit neighbors alphabetically; randomness only from a seed that is an input.
+- Every step has an operation name, at least one pseudocode line and a full-sentence explanation. The
+  last step has a `result`.
+- Return the raw answer, so that tests can check it without reading views.
+- Input that cannot be run is refused by `check()` with a reason, never repaired silently.
 
 ## Design decisions
 
-- **Snapshots, not events.** Graphs are capped at 16 vertices, so full snapshots are cheap and make
-  backward navigation exact. Consumers use only `length` and `at(i)`, so event replay can replace
-  `SnapshotHistory` later.
-- **DFS is recursive** so that it matches its pseudocode. The vertex cap bounds the depth.
-- **Vertex ids are their labels.** Deleted letters are reused.
+- **Patches with checkpoints.** History stores changes and every 32nd step whole, up to 5000 steps.
+- **Data structures are operation logs.** All but the last operation run silently, so undo, replay and
+  switching options need no special code.
+- **Vertex ids never change.** Labels can be renamed. Deleted letters are reused.
+- **Input limits** keep drawings readable. They are part of the field and shown in the panel.
 - **Theme** is a class on `<html>`, set by an inline script before first paint. CSS chooses the icon,
   so nothing about the theme is rendered in React.
 - **Status is never color alone.** Rings, badges, dashes and thickness repeat it.
@@ -54,6 +54,8 @@ Rules for `run()`:
 
 ## Conventions
 
-- Use color tokens from `globals.css` (`bg-surface`, `text-muted`), never raw colors.
-- Icon-only controls use `IconButton`, which provides the label and tooltip.
-- Every visible control must work. No placeholders and no invented statistics.
+- Use color tokens from `globals.css` (`bg-surface`, `text-muted`, `tone-*`), never raw colors.
+- Icon-only controls use `IconButton`, which provides the label and tooltip. Near the right edge, give
+  the tooltip `align: "end"`, because hidden tooltips still cause overflow.
+- Every visible control must work. No placeholders and no invented statistics. Counts come from the
+  catalog.

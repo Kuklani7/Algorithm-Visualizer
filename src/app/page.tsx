@@ -1,5 +1,14 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ALGORITHM_LIST } from "@/algorithms";
+import {
+  ALL_ENTRIES,
+  CATEGORIES,
+  CATEGORY_IDS,
+  entriesIn,
+  shortNameOf,
+} from "@/algorithms/catalog";
+import { bfs } from "@/algorithms/graph/bfs";
+import { dfs } from "@/algorithms/graph/dfs";
 import { AlgorithmPreview } from "@/components/landing/algorithm-preview";
 import { HeroTraversal } from "@/components/landing/hero-traversal";
 import { SiteShell } from "@/components/layout/site-shell";
@@ -13,11 +22,12 @@ export default function HomePage() {
       <section className="grid items-center gap-10 py-12 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:py-20">
         <div>
           <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl">
-            Draw a graph. Watch the algorithm work through it.
+            Bring your own input. Watch the algorithm work through it.
           </h1>
           <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-muted">
-            AlgoScope runs graph algorithms on graphs you build and shows every operation: what is
-            in the queue, which line is executing, and why each vertex comes next.
+            AlgoScope runs graph algorithms, sorts, dynamic programs and data structures on input
+            you build, and shows every operation: what is stored, which line is executing, and why
+            it comes next.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/playground">
@@ -30,6 +40,43 @@ export default function HomePage() {
           </div>
         </div>
         <HeroTraversal />
+      </section>
+
+      <section aria-labelledby="categories" className="border-t py-14">
+        <h2 id="categories" className="text-2xl font-semibold tracking-tight">
+          {ALL_ENTRIES.length} visualizations in {CATEGORY_IDS.length} categories
+        </h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {CATEGORY_IDS.map((id) => {
+            const entries = entriesIn(id);
+            return (
+              <li
+                key={id}
+                className="relative rounded-xl border bg-surface p-5 transition-colors hover:border-muted/70"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-semibold">
+                    <Link
+                      href={`/algorithms/${id}`}
+                      className="rounded after:absolute after:inset-0"
+                    >
+                      {CATEGORIES[id].name}
+                    </Link>
+                  </h3>
+                  <span className="font-mono text-sm text-muted">{entries.length}</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  {CATEGORIES[id].description}
+                </p>
+                <p className="mt-3 text-sm">{entries.slice(0, 4).map(shortNameOf).join(", ")}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-4 text-sm text-muted">
+          A few entries, such as merge sort and Kruskal, belong to two categories and are listed in
+          both.
+        </p>
       </section>
 
       <section aria-labelledby="features" className="border-t py-14">
@@ -49,8 +96,8 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section aria-labelledby="algorithms" className="border-t py-14">
-        <h2 id="algorithms" className="text-2xl font-semibold tracking-tight">
+      <section aria-labelledby="searches" className="border-t py-14">
+        <h2 id="searches" className="text-2xl font-semibold tracking-tight">
           Same graph, two different searches
         </h2>
         <p className="mt-2 max-w-[62ch] leading-relaxed text-muted">
@@ -58,9 +105,8 @@ export default function HomePage() {
           every vertex.
         </p>
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {ALGORITHM_LIST.map((algorithm) => (
-            <AlgorithmPreview key={algorithm.id} algorithm={algorithm} />
-          ))}
+          <AlgorithmPreview id="bfs" algorithm={bfs} />
+          <AlgorithmPreview id="dfs" algorithm={dfs} />
         </div>
       </section>
     </SiteShell>

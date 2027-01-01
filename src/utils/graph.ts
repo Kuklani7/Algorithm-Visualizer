@@ -1,28 +1,44 @@
 import type { Edge, EdgeId, Graph, Point, Vertex, VertexId } from "@/types/graph";
 
 export const MAX_VERTICES = 16;
-const LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+export const MAX_WEIGHT = 99;
+export const MAX_LABEL_LENGTH = 3;
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export interface Neighbor {
   readonly vertex: VertexId;
   readonly edge: EdgeId;
+  readonly weight: number;
 }
-
 export type AdjacencyList = ReadonlyMap<VertexId, readonly Neighbor[]>;
 
-export function createEdge(source: VertexId, target: VertexId): Edge {
-  return { id: `${source}->${target}`, source, target };
+export function createEdge(source: VertexId, target: VertexId, weight = 1): Edge {
+  return { id: `${source}->${target}`, source, target, weight };
 }
 
-/** Builds an adjacency list whose neighbors are in alphabetical order. */
-export function buildAdjacencyList(graph: Graph): AdjacencyList {
+export function compareLabels(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function labelsOf(graph: Graph): Map<VertexId, string> {
+  return new Map(graph.vertices.map((v) => [v.id, v.label]));
+}
+
+export function sortedVertices(graph: Graph): Vertex[] {
+  return [...graph.vertices].sort((a, b) => compareLabels(a.label, b.label));
+}
+
+/** Adjacency list with neighbors in alphabetical order. `reverse` follows edges backwards. */
+export function buildAdjacencyList(graph: Graph, reverse = false): AdjacencyList {
+  const labels = labelsOf(graph);
   const adjacency = new Map<VertexId, Neighbor[]>(graph.vertices.map((v) => [v.id, []]));
-  for (const { id, source, target } of graph.edges) {
-    adjacency.get(source)?.push({ vertex: target, edge: id });
-    if (!graph.directed) adjacency.get(target)?.push({ vertex: source, edge: id });
+  for (const { id, source, target, weight } of graph.edges) {
+    const [from, to] = reverse ? [target, source] : [source, target];
+    adjacency.get(from)?.push({ vertex: to, edge: id, weight });
+    if (!graph.directed) adjacency.get(to)?.push({ vertex: from, edge: id, weight });
   }
   for (const neighbors of adjacency.values()) {
-    neighbors.sort((a, b) => (a.vertex < b.vertex ? -1 : 1));
+    neighbors.sort((a, b) => compareLabels(labels.get(a.vertex) ?? "", labels.get(b.vertex) ?? ""));
   }
   return adjacency;
 }
@@ -34,15 +50,15 @@ export function findEdge(graph: Graph, a: VertexId, b: VertexId): Edge | undefin
   );
 }
 
-/** First unused letter, so deleting C and adding a vertex brings C back. */
+/** First letter unused as an id or a label, so deleting C and adding a vertex brings C back. */
 export function nextLabel(graph: Graph): string | null {
   if (graph.vertices.length >= MAX_VERTICES) return null;
-  const used = new Set(graph.vertices.map((v) => v.label));
-  return LABELS.find((label) => !used.has(label)) ?? null;
+  const used = new Set(graph.vertices.flatMap((v) => [v.id, v.label]));
+  return LETTERS.find((letter) => !used.has(letter)) ?? null;
 }
 
 export function firstVertexId(graph: Graph): VertexId | null {
-  return graph.vertices.map((v) => v.id).sort()[0] ?? null;
+  return sortedVertices(graph)[0]?.id ?? null;
 }
 
 export function addVertex(graph: Graph, position: Point): Graph {
@@ -56,6 +72,20 @@ export function moveVertex(graph: Graph, id: VertexId, { x, y }: Point): Graph {
   return { ...graph, vertices: graph.vertices.map((v) => (v.id === id ? { ...v, x, y } : v)) };
 }
 
+/** Returns a message when the name cannot be used. */
+export function labelProblem(graph: Graph, id: VertexId, label: string): string | null {
+  if (label === "") return "A vertex needs a name.";
+  if (label.length > MAX_LABEL_LENGTH)
+    return `Names can have at most ${MAX_LABEL_LENGTH} characters.`;
+  if (graph.vertices.some((v) => v.id !== id && v.label === label))
+    return `${label} is already in use.`;
+  return null;
+}
+
+export function renameVertex(graph: Graph, id: VertexId, label: string): Graph {
+  return { ...graph, vertices: graph.vertices.map((v) => (v.id === id ? { ...v, label } : v)) };
+}
+
 export function removeVertex(graph: Graph, id: VertexId): Graph {
   return {
     ...graph,
@@ -64,16 +94,20 @@ export function removeVertex(graph: Graph, id: VertexId): Graph {
   };
 }
 
-export function addEdge(graph: Graph, source: VertexId, target: VertexId): Graph {
+export function addEdge(graph: Graph, source: VertexId, target: VertexId, weight = 1): Graph {
   if (source === target || findEdge(graph, source, target)) return graph;
-  return { ...graph, edges: [...graph.edges, createEdge(source, target)] };
+  return { ...graph, edges: [...graph.edges, createEdge(source, target, weight)] };
+}
+
+export function setEdgeWeight(graph: Graph, id: EdgeId, weight: number): Graph {
+  return { ...graph, edges: graph.edges.map((e) => (e.id === id ? { ...e, weight } : e)) };
 }
 
 export function removeEdge(graph: Graph, id: EdgeId): Graph {
   return { ...graph, edges: graph.edges.filter((e) => e.id !== id) };
 }
 
-/** Switching to undirected merges reciprocal pairs, which would become duplicates. */
+/** Switching to undirected merges reciprocal pairs, keeping the edge created first. */
 export function setDirected(graph: Graph, directed: boolean): Graph {
   const base: Graph = { ...graph, directed, edges: [] };
   return {

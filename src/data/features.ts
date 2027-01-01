@@ -3,26 +3,26 @@ import { Gauge, ListTree, StepForward, Waypoints, type LucideIcon } from "lucide
 export const FEATURES: readonly { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: Waypoints,
-    title: "Interactive Graph Construction",
+    title: "Your Own Input",
     description:
-      "Place vertices, connect them, drag them around and choose where the search starts. Graphs can be directed or undirected.",
+      "Draw weighted graphs, type arrays and strings, build walls on a grid, edit schedules, or generate any of them from a seed.",
   },
   {
     icon: StepForward,
     title: "Step-by-Step Execution",
     description:
-      "Play at five speeds, step one operation at a time, or scrub the timeline. Going backward restores the exact earlier state.",
+      "Play at five speeds, step one operation at a time, or jump to any point in the history. Going backward restores the exact earlier state.",
   },
   {
     icon: ListTree,
     title: "Live Algorithm State",
     description:
-      "The queue or call stack, visited vertices, variables and active pseudocode line update together at every step.",
+      "Queues, tables, recursion trees, variables and the active pseudocode line update together, with a sentence that explains each step.",
   },
   {
     icon: Gauge,
-    title: "Algorithm Complexity Analysis",
+    title: "Explanations That Go Deeper",
     description:
-      "Time and space bounds are shown with the assumptions behind them and an explanation of where each term comes from.",
+      "Every algorithm comes with its complexity, a correctness argument, common mistakes, and reference code in Java and Python.",
   },
 ];

@@ -1,19 +1,24 @@
 "use client";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { usePlaygroundStore } from "@/store/playground-store";
+import { useWorkspaceStore } from "@/store/workspace-store";
+import type { GraphField } from "@/types/input";
 import { EDITOR_MODES } from "./editor-modes";
 
-export function ModeToolbar() {
-  const mode = usePlaygroundStore((s) => s.mode);
-  const setMode = usePlaygroundStore((s) => s.setMode);
+export function ModeToolbar({ field }: { field: GraphField }) {
+  const mode = useWorkspaceStore((s) => s.mode);
+  const setMode = useWorkspaceStore((s) => s.setMode);
+  const modes = EDITOR_MODES.filter(
+    ({ id }) =>
+      (id !== "set-start" || field.needsSource) && (id !== "set-target" || field.needsTarget),
+  );
   return (
     <div
       role="group"
       aria-label="Editing mode"
       className="absolute top-3 left-3 flex flex-col gap-1 rounded-xl border bg-surface/95 p-1 shadow-sm"
     >
-      {EDITOR_MODES.map(({ id, label, icon }) => (
+      {modes.map(({ id, label, icon }) => (
         <IconButton
           key={id}
           icon={icon}

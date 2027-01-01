@@ -1,23 +1,24 @@
 import type { SVGProps } from "react";
-import type { EdgeStatus } from "@/types/execution";
-import type { Edge } from "@/types/graph";
+import type { Edge, Point } from "@/types/graph";
+import type { Tone } from "@/types/view";
 import type { EdgeGeometry } from "./geometry";
+import { TONE_NAMES } from "./tones";
 
-const WIDTH: Record<EdgeStatus, number> = { inactive: 2, active: 4, tree: 4 };
+const THIN: readonly Tone[] = ["idle", "off"];
 
 interface EdgeShapeProps extends SVGProps<SVGGElement> {
   edge: Edge;
+  name: string;
   geometry: EdgeGeometry;
-  status: EdgeStatus;
-  directed: boolean;
+  tone: Tone;
   isSelected: boolean;
 }
 
 export function EdgeShape({
   edge,
+  name,
   geometry,
-  status,
-  directed,
+  tone,
   isSelected,
   ...groupProps
 }: EdgeShapeProps) {
@@ -25,9 +26,9 @@ export function EdgeShape({
     <g
       {...groupProps}
       data-edge={edge.id}
-      data-status={status}
-      aria-label={`Edge ${edge.source} ${directed ? "to" : "–"} ${edge.target}, ${status}`}
-      className={`edge edge-${status} ${groupProps.className ?? ""}`}
+      data-tone={tone}
+      aria-label={`Edge ${name}, ${TONE_NAMES[tone]}`}
+      className={`edge tone-${tone} ${groupProps.className ?? ""}`}
     >
       <path
         d={geometry.path}
@@ -48,14 +49,45 @@ export function EdgeShape({
       <path
         d={geometry.path}
         fill="none"
-        stroke="var(--e-stroke)"
-        strokeWidth={WIDTH[status]}
+        stroke="var(--t-stroke)"
+        strokeWidth={THIN.includes(tone) ? 2 : 4}
         strokeLinecap="round"
         className="edge-line"
       />
-      {geometry.arrow && <polygon points={geometry.arrow} fill="var(--e-stroke)" />}
+      {geometry.arrow && <polygon points={geometry.arrow} fill="var(--t-stroke)" />}
       {/* Wide invisible stroke: a 2px line is too small a pointer target. */}
       <path d={geometry.path} fill="none" stroke="transparent" strokeWidth={20} />
+    </g>
+  );
+}
+
+/** Drawn after all edges so that no line crosses a number. */
+export function WeightLabel({ at, weight, tone }: { at: Point; weight: number; tone: Tone }) {
+  const text = String(weight).replace("-", "−");
+  const width = text.length * 8 + 10;
+  return (
+    <g
+      transform={`translate(${at.x} ${at.y})`}
+      pointerEvents="none"
+      className={`edge tone-${tone}`}
+    >
+      <rect
+        x={-width / 2}
+        y={-10}
+        width={width}
+        height={20}
+        rx={6}
+        fill="var(--bg)"
+        stroke="var(--t-stroke)"
+        strokeWidth={1.25}
+      />
+      <text
+        textAnchor="middle"
+        dominantBaseline="central"
+        className="fill-fg font-mono text-[13px] font-medium select-none"
+      >
+        {text}
+      </text>
     </g>
   );
 }

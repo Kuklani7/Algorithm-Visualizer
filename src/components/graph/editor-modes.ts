@@ -1,4 +1,12 @@
-import { CircleDot, Flag, MousePointer2, Spline, Trash2, type LucideIcon } from "lucide-react";
+import {
+  CircleDot,
+  Flag,
+  Goal,
+  MousePointer2,
+  Spline,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import type { EditorMode } from "@/types/graph";
 
 interface ModeDefinition {
@@ -13,7 +21,7 @@ export const EDITOR_MODES: readonly ModeDefinition[] = [
     id: "select",
     label: "Select and move",
     icon: MousePointer2,
-    instruction: "Drag a vertex to move it, or drag the background to pan.",
+    instruction: "Drag a vertex to move it. Select a vertex or an edge to edit it.",
   },
   {
     id: "add-vertex",
@@ -37,6 +45,12 @@ export const EDITOR_MODES: readonly ModeDefinition[] = [
     id: "set-start",
     label: "Set start vertex",
     icon: Flag,
-    instruction: "Click the vertex where the traversal should start.",
+    instruction: "Click the vertex where the algorithm should start.",
+  },
+  {
+    id: "set-target",
+    label: "Set target vertex",
+    icon: Goal,
+    instruction: "Click the vertex the algorithm should reach.",
   },
 ];

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { isAlgorithmId } from "@/algorithms";
-import { PlaygroundWorkspace } from "@/components/layout/playground-workspace";
+import { isAlgorithmId } from "@/algorithms/catalog";
+import { Playground } from "@/components/workspace/playground";
 
 export const metadata: Metadata = {
   title: "Playground",
-  description: "Build a graph and step through BFS or DFS one operation at a time.",
+  description: "Run any algorithm on your own input and step through it one operation at a time.",
 };
 
 export default async function PlaygroundPage({ searchParams }: PageProps<"/playground">) {
   const { algorithm } = await searchParams;
-  return <PlaygroundWorkspace requestedAlgorithm={isAlgorithmId(algorithm) ? algorithm : null} />;
+  const requested = isAlgorithmId(algorithm) ? algorithm : null;
+  // The key applies links such as /playground?algorithm=dfs even when the page is already open.
+  return <Playground key={requested} requested={requested} />;
 }

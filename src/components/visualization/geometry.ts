@@ -8,6 +8,8 @@ const CURVE_OFFSET = 34;
 export interface EdgeGeometry {
   readonly path: string;
   readonly arrow: string | null;
+  /** Point at a fraction of the way along the edge. */
+  readonly pointAt: (t: number) => Point;
 }
 
 interface EdgeOptions {
@@ -34,7 +36,44 @@ export function edgeGeometry(
   return {
     path: `M${xy(start)}Q${xy(control)} ${xy(end)}`,
     arrow: directed ? arrowHead(tip, control) : null,
+    pointAt: (t) => {
+      const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+      return {
+        x: Number((a * start.x + b * control.x + c * tip.x).toFixed(1)),
+        y: Number((a * start.y + b * control.y + c * tip.y).toFixed(1)),
+      };
+    },
   };
+}
+
+/** Positions tried for a weight, the middle first. */
+const LABEL_POSITIONS = [0.5, 0.4, 0.6, 0.32, 0.68, 0.25, 0.75];
+const VERTEX_CLEARANCE = VERTEX_RADIUS + 14;
+const LABEL_CLEARANCE = 24;
+
+/** Places one label per edge, away from vertices and from the labels placed before it. */
+export function placeLabels(
+  geometries: readonly EdgeGeometry[],
+  vertices: readonly Point[],
+): Point[] {
+  const placed: Point[] = [];
+  for (const { pointAt } of geometries) {
+    let best = pointAt(0.5);
+    let bestRoom = -Infinity;
+    for (const t of LABEL_POSITIONS) {
+      const at = pointAt(t);
+      const distance = (p: Point) => Math.hypot(p.x - at.x, p.y - at.y);
+      // At least 1 means that nothing is too close.
+      const room = Math.min(
+        1,
+        ...vertices.map((v) => distance(v) / VERTEX_CLEARANCE),
+        ...placed.map((p) => distance(p) / LABEL_CLEARANCE),
+      );
+      if (room > bestRoom) [best, bestRoom] = [at, room];
+    }
+    placed.push(best);
+  }
+  return placed;
 }
 
 function towards(from: Point, to: Point, distance: number): Point {

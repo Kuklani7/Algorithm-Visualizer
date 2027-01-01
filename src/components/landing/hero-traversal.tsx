@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { ALGORITHMS } from "@/algorithms";
+import { bfs } from "@/algorithms/graph/bfs";
 import { IconButton } from "@/components/ui/icon-button";
 import { GraphScene } from "@/components/visualization/graph-scene";
-import { StructureView } from "@/components/visualization/structure-view";
+import { SequenceView } from "@/components/visualization/sequence-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { DEFAULT_GRAPH, DEFAULT_START } from "@/data/default-graph";
+import { TRAVERSAL_EXAMPLE } from "@/data/default-graph";
+import { execute } from "@/engine/execute";
 
-const HISTORY = ALGORITHMS.bfs.run({ graph: DEFAULT_GRAPH, source: DEFAULT_START });
+const HISTORY = execute(bfs, { graph: TRAVERSAL_EXAMPLE }).history;
 /** Mid-run, so there is something to see before (or without) animation. */
 const FIRST_INDEX = 14;
 const STEP_MS = 1100;
@@ -34,6 +35,8 @@ export function HeroTraversal() {
 
   const step = HISTORY.at(index);
   if (!step) return null;
+  const graph = step.views.find((v) => v.kind === "graph") ?? null;
+  const queue = step.views.find((v) => v.kind === "sequence");
 
   return (
     <figure className="overflow-hidden rounded-2xl border bg-surface">
@@ -43,13 +46,13 @@ export function HeroTraversal() {
         aria-label="Breadth-first search running on an eight-vertex graph"
         className="block w-full bg-bg bg-grid"
       >
-        <GraphScene graph={DEFAULT_GRAPH} step={step} startId={DEFAULT_START} />
+        <GraphScene input={TRAVERSAL_EXAMPLE} view={graph} showSource />
       </svg>
       <figcaption className="border-t text-sm">
         <div className="flex h-12 items-center gap-3 border-b pr-2 pl-4">
           <span className="font-semibold">Queue</span>
           <div className="min-w-0 flex-1 overflow-hidden">
-            <StructureView structure={step.structure} />
+            {queue && <SequenceView view={queue} />}
           </div>
           <IconButton
             icon={isPlaying ? Pause : Play}
@@ -58,7 +61,7 @@ export function HeroTraversal() {
             tooltip={{ align: "end" }}
           />
         </div>
-        <p className="h-16 px-4 py-2.5 leading-relaxed text-muted">{step.explanation}</p>
+        <p className="h-16 px-4 py-2.5 leading-relaxed text-muted">{step.text}</p>
       </figcaption>
     </figure>
   );

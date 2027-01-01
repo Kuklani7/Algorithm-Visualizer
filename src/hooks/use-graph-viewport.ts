@@ -10,7 +10,7 @@ import {
 import type { Point, Vertex } from "@/types/graph";
 
 /** Space kept free for the controls that float over the canvas. */
-const PADDING = { top: 84, right: 40, bottom: 100, left: 84 };
+const PADDING = { top: 72, right: 88, bottom: 60, left: 96 };
 const MAX_FIT_SCALE = 1.4;
 const SCALE_EXTENT: [number, number] = [0.3, 3];
 const ZOOM_STEP = 1.25;

@@ -10,12 +10,12 @@ export function NavLinks() {
   return (
     <nav aria-label="Main" className="flex items-center">
       {NAV_LINKS.map(({ href, label }) => {
-        const isCurrent = pathname === href;
+        const isCurrent = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
             key={href}
             href={href}
-            aria-current={isCurrent ? "page" : undefined}
+            aria-current={pathname === href ? "page" : undefined}
             className={cx(
               // The logo also links home, so Home can go on very narrow phones.
               href === "/" && "max-[374px]:hidden",

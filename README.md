@@ -2,23 +2,45 @@
 
 **Build. Visualize. Compare. Understand.**
 
-AlgoScope is an interactive algorithm visualizer. Draw a graph, run breadth-first or depth-first
-search on it, and step forward and backward through every operation while the queue or call stack,
-pseudocode and explanation stay in sync.
+AlgoScope runs algorithms and data structures on input you build, and shows every operation: what is
+stored, which line of pseudocode is executing, and why it comes next. You can step forward and
+backward, scrub the timeline, or let it play.
 
 Developed by Rachit Kuklani, Computer Science student and Algorithms Teaching Assistant at the
 University at Buffalo.
 
+## What is included
+
+50 algorithms and 9 data structures:
+
+| Category            | Count | Entries                                                                                                                                                                                                                                                                                                |
+| ------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Graph Algorithms    |    16 | Breadth-First Search, Depth-First Search, Bidirectional BFS, 0-1 BFS, Dijkstra's Algorithm, Bellman-Ford, Floyd-Warshall, A* Pathfinding, Prim's Algorithm, Kruskal's Algorithm, Connected Components, Bipartite Checking, Cycle Detection, Topological Sort, Kosaraju's Algorithm, Tarjan's Algorithm |
+| Sorting             |     8 | Bubble Sort, Selection Sort, Insertion Sort, Merge Sort, Quick Sort, Heap Sort, Counting Sort, Radix Sort                                                                                                                                                                                              |
+| Searching           |     5 | Linear Search, Binary Search, Lower Bound, Upper Bound, Jump Search                                                                                                                                                                                                                                    |
+| Dynamic Programming |    12 | Fibonacci Numbers, Climbing Stairs, House Robber, 0/1 Knapsack, Longest Common Subsequence, Longest Increasing Subsequence, Edit Distance, Coin Change, Subset Sum, Unique Paths, Minimum Path Sum, Weighted Interval Scheduling                                                                       |
+| Greedy Algorithms   |     6 | Interval Scheduling, Interval Partitioning, Fractional Knapsack, Huffman Coding, Minimizing Maximum Lateness, Offline Caching                                                                                                                                                                          |
+| Divide and Conquer  |     3 | Quick Select, Count Inversions, Maximum Subarray                                                                                                                                                                                                                                                       |
+| Data Structures     |     9 | Stack, Queue, Singly Linked List, Binary Search Tree, AVL Tree, Binary Heap, Trie, Hash Table, Union-Find                                                                                                                                                                                              |
+
+Some entries, such as merge sort, belong to two categories. The app lists them in both; this table
+counts them once.
+
 ## Features
 
-- **Graph editor:** add, drag, connect and delete vertices, choose the start vertex, switch between
-  directed and undirected edges, or generate a random graph.
-- **Playback:** play, pause, step in both directions, scrub the timeline, and choose from five speeds.
-- **Live state:** queue or call stack, traversal order, visited vertices, variables, BFS distances
-  and tree edges.
-- **Synchronized pseudocode** with a plain-language explanation of each step.
-- **Algorithms page** covering how BFS and DFS work, what they cost and when to use each.
-- **Dark and light themes**, responsive layouts, keyboard control and reduced-motion support.
+- **Graph editor:** weights, directed and undirected edges, start and target, renaming, undo and
+  redo, zoom, automatic layout, 12 example graphs, seeded random graphs, JSON import and export, and
+  the adjacency list, matrix and edge list next to the drawing.
+- **Other inputs:** arrays, strings, item and interval tables, cost grids, a wall editor for A\*, and
+  operations for each data structure.
+- **Clear refusals:** if an algorithm cannot run on your input, AlgoScope says why and offers a fix or
+  a suitable algorithm. It never changes the input by itself.
+- **Playback:** step, jump, scrub, five speeds from 0.25x to 4x, and a clickable execution history.
+- **Synchronized state:** variables, counters, queues, tables, recursion trees and pseudocode.
+- **An article for every entry:** intuition, worked example, complexity, correctness argument, common
+  mistakes, edge cases, applications, and reference code in Java and Python.
+- **Explorer** with search, filters, favorites and recent visits, stored in your browser.
+- **Dark and light themes**, fullscreen, collapsible panels, keyboard control and reduced motion.
 
 ### Keyboard shortcuts
 
@@ -27,16 +49,14 @@ University at Buffalo.
 | Space              | Play or pause                                       |
 | Left / Right       | Previous or next step                               |
 | Home / End         | First or last step                                  |
+| R                  | Restart                                             |
+| Ctrl+Z / Ctrl+Y    | Undo or redo a change to the input                  |
 | Tab, then Enter    | Focus a vertex or edge, then apply the current mode |
 | Arrows on a vertex | Move it (Select mode)                               |
 | Delete             | Remove the focused vertex or edge                   |
-| Enter on canvas    | Add a vertex (Add vertex mode)                      |
 | Escape             | Cancel an unfinished edge or selection              |
 
-## Technology
-
-Next.js (App Router), React, TypeScript in strict mode, Tailwind CSS, Zustand, D3 (zoom, selection
-and force layout), Motion, Lucide, Vitest, ESLint and Prettier.
+Shortcuts are ignored while you type in a field.
 
 ## Getting started
 
@@ -49,41 +69,35 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. No account, API key or database is needed.
 
 ## Commands
 
-| Command              | Purpose                          |
-| -------------------- | -------------------------------- |
-| `npm run dev`        | Start the development server     |
-| `npm run build`      | Create a production build        |
-| `npm start`          | Serve the production build       |
-| `npm test`           | Run the unit tests once          |
-| `npm run test:watch` | Run the unit tests in watch mode |
-| `npm run typecheck`  | Check types                      |
-| `npm run lint`       | Run ESLint                       |
-| `npm run format`     | Format with Prettier             |
+| Command                  | Purpose                                     |
+| ------------------------ | ------------------------------------------- |
+| `npm run dev`            | Start the development server                |
+| `npm run build`          | Create a production build                   |
+| `npm start`              | Serve the production build                  |
+| `npm test`               | Run the unit tests                          |
+| `npm run test:e2e`       | Build, then run the browser tests in Chrome |
+| `npm run test:reference` | Check the Python reference code             |
+| `npm run typecheck`      | Check types                                 |
+| `npm run lint`           | Run ESLint                                  |
+| `npm run format`         | Format with Prettier                        |
 
-## Architecture
+## Technology
 
-```text
-src/
-  algorithms/   Pure algorithm implementations and their registry
-  engine/       Trace recorder, execution history and playback transitions
-  store/        Zustand store: graph, execution and editor state
-  hooks/        Playback timer, keyboard shortcuts, zoom and pan
-  components/   UI, grouped by responsibility
-  data/         Example graph, educational content and site details
-  types/        Shared types
-  utils/        Graph operations, queue, random graphs
-  app/          Routes
-tests/          Unit tests
-```
+Next.js (App Router), React, TypeScript in strict mode, Tailwind CSS, Zustand, D3 (zoom, selection
+and force layout), Motion and Lucide. Tested with Vitest, fast-check and Playwright.
 
-An algorithm takes a graph and returns an `ExecutionHistory` of immutable steps. Each step holds
-everything needed to draw that moment, so moving backward is a lookup rather than an undo. The
-renderer only knows about steps, not about BFS or DFS. See [CLAUDE.md](CLAUDE.md) for conventions
-and [ROADMAP.md](ROADMAP.md) for what comes next.
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Algorithm registry](docs/algorithm-registry.md)
+- [Visualization engine](docs/visualization-engine.md)
+- [Adding an algorithm](docs/adding-an-algorithm.md)
+- [Testing](docs/testing.md)
+- [Progress](PROGRESS.md) and [roadmap](ROADMAP.md)
 
 ## Deploying to Vercel
 

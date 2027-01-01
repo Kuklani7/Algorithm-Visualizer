@@ -1,16 +1,16 @@
 import { useEffect } from "react";
 import { stepDuration } from "@/engine/playback";
-import { usePlaygroundStore } from "@/store/playground-store";
+import { useWorkspaceStore } from "@/store/workspace-store";
 
 /**
- * The application's only playback timer. Each step schedules one timeout and the effect
+ * The workspace's only playback timer. Each step schedules one timeout and the effect
  * cleanup cancels it, so pausing, seeking or editing can never leave a second one running.
  */
 export function usePlaybackTimer(): void {
-  const { index, isPlaying } = usePlaygroundStore((s) => s.playback);
-  const speed = usePlaygroundStore((s) => s.speed);
-  const tick = usePlaygroundStore((s) => s.tick);
-  const pause = usePlaygroundStore((s) => s.pause);
+  const { index, isPlaying } = useWorkspaceStore((s) => s.playback);
+  const speed = useWorkspaceStore((s) => s.speed);
+  const tick = useWorkspaceStore((s) => s.tick);
+  const pause = useWorkspaceStore((s) => s.pause);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -18,6 +18,6 @@ export function usePlaybackTimer(): void {
     return () => clearTimeout(timer);
   }, [index, isPlaying, speed, tick]);
 
-  // Leaving the playground stops playback.
+  // Leaving the workspace stops playback.
   useEffect(() => pause, [pause]);
 }

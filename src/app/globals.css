@@ -29,8 +29,25 @@
   --completed-stroke: #047857;
   --completed-text: #053b2b;
   --edge-inactive: #94a3b8;
-  --edge-active: #7c3aed;
-  --edge-tree: #059669;
+  --compare-fill: #ede9fe;
+  --compare-stroke: #7c3aed;
+  --compare-text: #4c1d95;
+  --path-fill: #047857;
+  --path-stroke: #022c22;
+  --path-text: #ffffff;
+  --bad-fill: #fee2e2;
+  --bad-stroke: #dc2626;
+  --bad-text: #7f1d1d;
+  --g0: #2563eb;
+  --g1: #c2410c;
+  --g2: #15803d;
+  --g3: #9333ea;
+  --g4: #be185d;
+  --g5: #0e7490;
+  --g6: #a16207;
+  --g7: #475569;
+  --group-mix: 82%;
+  --group-base: #ffffff;
 }
 
 .dark {
@@ -59,9 +76,26 @@
   --completed-fill: #065f46;
   --completed-stroke: #34d399;
   --completed-text: #ecfdf5;
-  --edge-inactive: #47556b;
-  --edge-active: #a78bfa;
-  --edge-tree: #10b981;
+  --edge-inactive: #55647c;
+  --compare-fill: #4c1d95;
+  --compare-stroke: #a78bfa;
+  --compare-text: #f5f3ff;
+  --path-fill: #34d399;
+  --path-stroke: #ecfdf5;
+  --path-text: #022c22;
+  --bad-fill: #7f1d1d;
+  --bad-stroke: #f87171;
+  --bad-text: #fef2f2;
+  --g0: #60a5fa;
+  --g1: #fb923c;
+  --g2: #4ade80;
+  --g3: #c084fc;
+  --g4: #f472b6;
+  --g5: #22d3ee;
+  --g6: #facc15;
+  --g7: #cbd5e1;
+  --group-mix: 68%;
+  --group-base: #0b1220;
 }
 
 @theme inline {
@@ -105,37 +139,125 @@
   background-size: 28px 28px;
 }
 
-/* Graph rendering. Status is also conveyed by rings, badges, dashes and thickness. */
+/*
+ * Tones give every renderer the same colors for the same meaning. Each tone also has a
+ * shape cue (ring, badge, dash or thickness), so color is never the only signal.
+ */
 .vertex circle,
 .vertex text,
-.edge-line {
+.edge-line,
+.cell {
   transition:
     fill 200ms ease,
     stroke 200ms ease,
     stroke-width 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
     opacity 200ms ease;
 }
-.vertex-unvisited,
-.vertex-unreachable {
-  --v-fill: var(--unvisited-fill);
-  --v-stroke: var(--unvisited-stroke);
-  --v-text: var(--unvisited-text);
+.tree-node {
+  transition: transform 250ms ease;
 }
-.vertex-discovered {
-  --v-fill: var(--discovered-fill);
-  --v-stroke: var(--discovered-stroke);
-  --v-text: var(--discovered-text);
+.tone-idle {
+  --t-fill: var(--unvisited-fill);
+  --t-stroke: var(--unvisited-stroke);
+  --t-text: var(--unvisited-text);
 }
-.vertex-current {
-  --v-fill: var(--current-fill);
-  --v-stroke: var(--current-stroke);
-  --v-text: var(--current-text);
+.tone-frontier {
+  --t-fill: var(--discovered-fill);
+  --t-stroke: var(--discovered-stroke);
+  --t-text: var(--discovered-text);
 }
-.vertex-completed {
-  --v-fill: var(--completed-fill);
-  --v-stroke: var(--completed-stroke);
-  --v-text: var(--completed-text);
+.tone-current {
+  --t-fill: var(--current-fill);
+  --t-stroke: var(--current-stroke);
+  --t-text: var(--current-text);
 }
+.tone-compare {
+  --t-fill: var(--compare-fill);
+  --t-stroke: var(--compare-stroke);
+  --t-text: var(--compare-text);
+}
+.tone-done {
+  --t-fill: var(--completed-fill);
+  --t-stroke: var(--completed-stroke);
+  --t-text: var(--completed-text);
+}
+.tone-path {
+  --t-fill: var(--path-fill);
+  --t-stroke: var(--path-stroke);
+  --t-text: var(--path-text);
+}
+.tone-bad {
+  --t-fill: var(--bad-fill);
+  --t-stroke: var(--bad-stroke);
+  --t-text: var(--bad-text);
+}
+.tone-off {
+  --t-fill: transparent;
+  --t-stroke: var(--unvisited-stroke);
+  --t-text: var(--muted);
+}
+.tone-g0 {
+  --t-stroke: var(--g0);
+}
+.tone-g1 {
+  --t-stroke: var(--g1);
+}
+.tone-g2 {
+  --t-stroke: var(--g2);
+}
+.tone-g3 {
+  --t-stroke: var(--g3);
+}
+.tone-g4 {
+  --t-stroke: var(--g4);
+}
+.tone-g5 {
+  --t-stroke: var(--g5);
+}
+.tone-g6 {
+  --t-stroke: var(--g6);
+}
+.tone-g7 {
+  --t-stroke: var(--g7);
+}
+[class*="tone-g"] {
+  --t-fill: color-mix(in srgb, var(--group-base) var(--group-mix), var(--t-stroke));
+  --t-text: var(--fg);
+}
+/* HTML cells and chips. */
+.cell {
+  background: var(--t-fill);
+  border: 1.5px solid var(--t-stroke);
+  color: var(--t-text);
+}
+.cell.tone-idle {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--fg);
+}
+.cell.tone-current,
+.cell.tone-path {
+  box-shadow: 0 0 0 2px var(--t-stroke);
+}
+.cell.tone-compare {
+  border-style: double;
+  border-width: 4px;
+}
+.cell.tone-off,
+.cell.tone-bad {
+  border-style: dashed;
+}
+.empty-cell {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--line) 45%, transparent) 5px 6px
+  );
+}
+
 .vertex:focus,
 .edge:focus {
   outline: none;
@@ -148,18 +270,20 @@
 .edge:focus-visible .focus-ring {
   opacity: 1;
 }
-.edge-inactive {
-  --e-stroke: var(--edge-inactive);
+.edge.tone-idle {
+  --t-stroke: var(--edge-inactive);
 }
-.edge-active {
-  --e-stroke: var(--edge-active);
-}
-.edge-tree {
-  --e-stroke: var(--edge-tree);
-}
-.edge-active .edge-line {
+.edge.tone-compare .edge-line,
+.edge.tone-current .edge-line {
   stroke-dasharray: 9 6;
   animation: edge-flow 700ms linear infinite;
+}
+.edge.tone-off .edge-line {
+  stroke-dasharray: 3 6;
+  opacity: 0.55;
+}
+.edge.tone-bad .edge-line {
+  stroke-dasharray: 14 4;
 }
 .current-ring {
   transform-box: fill-box;
