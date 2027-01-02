@@ -95,3 +95,16 @@ function arrowHead(tip: Point, origin: Point): string {
 
 // Rounded so server and client markup are identical.
 const xy = ({ x, y }: Point) => `${x.toFixed(1)},${y.toFixed(1)}`;
+
+/** A view box around all vertices, with room for labels and notes, never tighter than needed. */
+export function fitBox(points: readonly Point[]): string {
+  if (points.length === 0) return "0 0 400 260";
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const pad = VERTEX_RADIUS + 36;
+  const width = Math.max(320, Math.max(...xs) - Math.min(...xs) + 2 * pad);
+  const height = Math.max(200, Math.max(...ys) - Math.min(...ys) + 2 * pad);
+  const x = (Math.min(...xs) + Math.max(...xs) - width) / 2;
+  const y = (Math.min(...ys) + Math.max(...ys) - height) / 2;
+  return [x, y, width, height].map((n) => Math.round(n)).join(" ");
+}

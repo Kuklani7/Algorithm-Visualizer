@@ -16,6 +16,7 @@ import { getEntry } from "@/algorithms/catalog";
 import { PlaybackBar } from "@/components/controls/playback-bar";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import { usePlaybackTimer } from "@/hooks/use-playback-timer";
 import { recordVisit } from "@/hooks/use-stored-ids";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
@@ -43,7 +44,7 @@ export function Workspace({ algorithmId, onOpen, showLink = false, className }: 
   const [isInputOpen, setInputOpen] = useState(true);
   const [isPanelOpen, setPanelOpen] = useState(true);
   const [isStateOpen, setStateOpen] = useState(true);
-  const [isFullscreen, setFullscreen] = useState(false);
+  const { isFullscreen, toggleFullscreen } = useFullscreen(rootRef);
   const isReady = useWorkspaceStore((s) => s.algorithmId === algorithmId);
   const loadFailed = useWorkspaceStore((s) => s.loadFailed);
   usePlaybackTimer();
@@ -53,25 +54,6 @@ export function Workspace({ algorithmId, onOpen, showLink = false, className }: 
     void useWorkspaceStore.getState().open(algorithmId);
     recordVisit(algorithmId);
   }, [algorithmId]);
-
-  // The browser can leave fullscreen on its own, for example with Escape.
-  useEffect(() => {
-    const onChange = () => {
-      if (!document.fullscreenElement) setFullscreen(false);
-    };
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-  const toggleFullscreen = () => {
-    if (isFullscreen) {
-      setFullscreen(false);
-      if (document.fullscreenElement) void document.exitFullscreen();
-      return;
-    }
-    setFullscreen(true);
-    // Where the Fullscreen API is missing or refused, filling the window still works.
-    rootRef.current?.requestFullscreen?.().catch(() => undefined);
-  };
 
   return (
     <MotionConfig reducedMotion="user">

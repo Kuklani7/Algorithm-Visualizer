@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CATEGORIES, CATEGORY_IDS, entriesIn, isAlgorithmId } from "@/algorithms/catalog";
 import { INPUT_CLASS } from "@/components/inputs/draft-input";
-import { NavLinks } from "@/components/layout/nav-links";
+import { MobileMenu, NavLinks } from "@/components/layout/nav-links";
 import { GitHubLink } from "@/components/ui/github-link";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -52,6 +52,7 @@ export function Playground({ requested }: { requested: AlgorithmId | null }) {
         <div className="ml-auto flex items-center md:ml-0">
           <GitHubLink />
           <ThemeToggle />
+          <MobileMenu />
         </div>
       </header>
       <main className="flex min-h-0 flex-1 flex-col">

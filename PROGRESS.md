@@ -5,21 +5,37 @@
 - [x] Phase 1: BFS and DFS playground
 - [x] Phase 2: weighted graphs, shortest paths, spanning trees, components, Union-Find
 - [x] Phase 3: sorting, searching, dynamic programming, greedy, divide and conquer, data structures
+- [x] Phase 4: comparison, benchmarks in a Web Worker, saved experiments
+- [x] Phase 5: counterexamples, practice, challenges, recommendation, correctness, dashboard
 - [ ] Deploy to Vercel
-- [ ] Phase 4 and later (see `ROADMAP.md`)
+- [ ] Later ideas (see `ROADMAP.md`)
 
 ## Verification
 
-Last run on 2026-12-31, on Windows 11 with Node.js 24 and Chrome.
+Last run on 2027-01-01, on Windows 11 with Node.js 24 and Chrome.
 
-| Check                                                       | Result                                           |
-| ----------------------------------------------------------- | ------------------------------------------------ |
-| `npm test`                                                  | 371 tests passed                                 |
-| `npm run typecheck`, `npm run lint`, `npm run format:check` | No errors or warnings                            |
-| `npm run build`                                             | Succeeded                                        |
-| `npm run test:e2e`                                          | 91 browser tests passed                          |
-| `npm run test:reference`                                    | 59 Python implementations passed                 |
-| `ReferenceCodeTest` (JDK 21)                                | All 59 Java implementations, 14008 checks passed |
+| Check                                                       | Result                           |
+| ----------------------------------------------------------- | -------------------------------- |
+| `npm test`                                                  | 746 tests passed                 |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | No errors or warnings            |
+| `npm run build`                                             | Succeeded                        |
+| `npm run test:e2e`                                          | 112 browser tests passed         |
+| `npm run test:reference`                                    | 59 Python implementations passed |
+
+The Java reference code is checked by CI. It has not changed in phases 4 and 5.
+
+## Phases 4 and 5
+
+| Part            | Contents                                                                        |
+| --------------- | ------------------------------------------------------------------------------- |
+| Compare         | 14 problems, 27 suggested comparisons, three kinds of synchronization           |
+| Benchmark       | 12 problems, 43 implementations, cancelling, time limits, history, CSV and JSON |
+| Counterexamples | 9 problems, 16 flawed strategies, three search methods, minimizing              |
+| Practice        | Predictions for 20 algorithms, 11 manual exercises                              |
+| Challenges      | 40: 15 beginner, 16 intermediate, 9 advanced                                    |
+| Correctness     | 10 algorithms with an invariant that is checked on every step                   |
+| Recommendation  | 4 guides, every combination of answers tested                                   |
+| Dashboard       | Derived from an event log in IndexedDB, with export, import and reset           |
 
 ## Known limitations
 
@@ -31,7 +47,11 @@ Last run on 2026-12-31, on Windows 11 with Node.js 24 and Chrome.
   can be followed by hand.
 - Browser tests run in Chrome only. Firefox, Safari and physical touch devices have not been tested.
 - Accessibility has not been audited with a screen reader.
-- The CI workflow has not run yet, because it has not been pushed.
+- The browser tests are not part of CI.
+- Benchmark times describe one browser on one device. Browsers round the clock, so very short runs are
+  marked as unreliable.
+- A minimized counterexample is only locally minimal.
+- Progress and experiments stay in one browser. Export them to move them.
 
 ## Checklist
 

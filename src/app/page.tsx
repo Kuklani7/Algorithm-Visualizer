@@ -11,6 +11,7 @@ import { bfs } from "@/algorithms/graph/bfs";
 import { dfs } from "@/algorithms/graph/dfs";
 import { AlgorithmPreview } from "@/components/landing/algorithm-preview";
 import { HeroTraversal } from "@/components/landing/hero-traversal";
+import { ToolPreviews } from "@/components/landing/tool-previews";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ButtonLink } from "@/components/ui/button-link";
 import { FEATURES } from "@/data/features";
@@ -94,6 +95,13 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="tools" className="border-t py-14">
+        <h2 id="tools" className="text-2xl font-semibold tracking-tight">
+          Compare, measure, break and practice
+        </h2>
+        <ToolPreviews />
       </section>
 
       <section aria-labelledby="searches" className="border-t py-14">

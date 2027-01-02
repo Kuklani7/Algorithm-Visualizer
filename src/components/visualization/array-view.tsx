@@ -49,7 +49,7 @@ export function ArrayView({ view }: { view: ArrayViewData }) {
         />
       )}
       <div
-        className="max-w-full overflow-x-auto p-1.5"
+        className="relative max-w-full overflow-x-auto p-1.5"
         tabIndex={0}
         role="group"
         aria-label={view.title}

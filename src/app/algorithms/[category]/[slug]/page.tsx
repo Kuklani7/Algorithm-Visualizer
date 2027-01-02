@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ALL_ENTRIES, CATEGORIES } from "@/algorithms/catalog";
 import { loadAlgorithm } from "@/algorithms/loaders";
 import { AlgorithmArticle } from "@/components/education/algorithm-article";
+import { AlgorithmTools } from "@/components/education/algorithm-tools";
 import { TraversalComparison } from "@/components/education/traversal-comparison";
 import { FavoriteButton } from "@/components/explorer/favorite-button";
 import { SiteShell } from "@/components/layout/site-shell";
@@ -64,6 +65,7 @@ export default async function AlgorithmPage(props: Props) {
       }
     >
       <p className="max-w-[70ch] pt-12 text-lg leading-relaxed">{entry.description}</p>
+      <AlgorithmTools id={entry.id} />
       <AlgorithmArticle
         entry={entry}
         content={ALGORITHM_CONTENT[entry.id]}

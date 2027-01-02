@@ -39,6 +39,18 @@ counts them once.
 - **Synchronized state:** variables, counters, queues, tables, recursion trees and pseudocode.
 - **An article for every entry:** intuition, worked example, complexity, correctness argument, common
   mistakes, edge cases, applications, and reference code in Java and Python.
+- **Compare:** 2 to 4 algorithms side by side on the same input, in step or independent, with the
+  operations each one counted. 27 suggested comparisons in 14 problems.
+- **Benchmark:** real running times from a Web Worker, operation counts, statistics, charts and the fit to
+  the theory for 43 implementations in 12 problems. Experiments are saved in the browser and exported
+  as CSV or JSON.
+- **Counterexamples:** choose one of 16 plausible but flawed strategies, search for an input that breaks
+  it, minimize the input, and see the decision that cannot be repaired.
+- **Practice:** predict the next step of 20 algorithms, run 11 by hand, or solve 40 challenges with three
+  levels of hints.
+- **Correctness:** ten invariants, checked on every step of a real run, next to the actual argument.
+- **Recommendation:** a few questions lead to a suitable algorithm, with its assumptions and alternatives.
+- **Dashboard:** progress, accuracy by area and recent activity. It stays in your browser.
 - **Explorer** with search, filters, favorites and recent visits, stored in your browser.
 - **Dark and light themes**, fullscreen, collapsible panels, keyboard control and reduced motion.
 
@@ -88,7 +100,8 @@ Open <http://localhost:3000>. No account, API key or database is needed.
 ## Technology
 
 Next.js (App Router), React, TypeScript in strict mode, Tailwind CSS, Zustand, D3 (zoom, selection
-and force layout), Motion and Lucide. Tested with Vitest, fast-check and Playwright.
+and force layout), Zod, Motion and Lucide. Benchmarks and searches use Web Workers, and results are kept
+in IndexedDB. Tested with Vitest, fast-check and Playwright.
 
 ## Documentation
 
@@ -96,6 +109,12 @@ and force layout), Motion and Lucide. Tested with Vitest, fast-check and Playwri
 - [Algorithm registry](docs/algorithm-registry.md)
 - [Visualization engine](docs/visualization-engine.md)
 - [Adding an algorithm](docs/adding-an-algorithm.md)
+- [Comparison engine](docs/comparison-engine.md)
+- [Benchmarking](docs/benchmarking.md), its [methodology](docs/benchmark-methodology.md) and
+  [Web Workers](docs/web-workers.md)
+- [Counterexample engine](docs/counterexample-engine.md)
+- [Practice and challenges](docs/challenge-system.md)
+- [Recommendation engine](docs/recommendation-engine.md)
 - [Testing](docs/testing.md)
 - [Progress](PROGRESS.md) and [roadmap](ROADMAP.md)
 

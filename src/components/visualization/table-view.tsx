@@ -16,7 +16,7 @@ export function TableView({ view }: { view: TableViewData }) {
   return (
     <div className="flex max-h-full max-w-full min-w-0 flex-col gap-2">
       <div
-        className="min-h-0 overflow-auto rounded-lg border"
+        className="relative min-h-0 overflow-auto rounded-lg border"
         tabIndex={0}
         role="region"
         aria-label={view.title}

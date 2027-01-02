@@ -24,7 +24,7 @@ export function SegmentedControl<T extends string>({
         <label
           key={option.value}
           title={option.title}
-          className="rounded-md px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:text-fg has-checked:bg-raised has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-secondary"
+          className="rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:text-fg has-checked:bg-raised has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-secondary sm:px-3"
         >
           <input
             type="radio"

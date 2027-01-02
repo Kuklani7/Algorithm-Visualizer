@@ -1,7 +1,8 @@
 # AlgoScope
 
-Interactive algorithm visualizer: 50 algorithms and 9 data structures. Phases 1 to 3 are done. Later
-phases are in `ROADMAP.md`; do not start them unless asked. Details are in `docs/`.
+Interactive algorithm visualizer: 50 algorithms and 9 data structures. Comparison, benchmarks,
+counterexamples and practice tools are built on the same executions. Phases 1 to 5 are done. Ideas are in
+`ROADMAP.md`; do not start them unless asked. Details are in `docs/`.
 
 ## Commands
 
@@ -16,7 +17,8 @@ or an algorithm changed. One unit test file: `node scripts/vitest.mjs run tests/
 
 Data flows one way: `input values` → `execute()` → `ExecutionHistory` → `step.views` → renderers.
 
-- `src/algorithms/` and `src/engine/` are pure TypeScript. ESLint blocks React, DOM and store imports.
+- `src/{algorithms,engine,strategies,compare,benchmark,counterexamples,learning}/` are pure TypeScript.
+  ESLint blocks React, DOM and store imports.
 - `catalog.ts` holds metadata only, because the landing page imports it. `loaders.ts` loads the code.
 - An algorithm declares `fields`; the input panel and the validation are generated from them.
 - A step contains typed views (`src/types/view.ts`). Renderers know views, never algorithms.
@@ -25,6 +27,12 @@ Data flows one way: `input values` → `execute()` → `ExecutionHistory` → `s
 - `usePlaybackTimer` owns the only workspace timer. `engine/playback.ts` holds pure transitions.
 - `src/content/` is prose, imported by server components only. `src/content/code/` is reference code
   that is displayed but never executed by the app.
+- `src/compare/` runs lanes on a shared input. Positions are derived from one clock (`sync.ts`).
+- `src/benchmark/raw/` is separate code without steps. Only it may be timed. Timing and counting are
+  different runs. Benchmarks and counterexample searches run in workers with zod-checked messages.
+- `src/strategies/` holds flawed rules. They must be labeled and must never enter the catalog.
+- `src/learning/` derives questions, answers and checks from real executions. Progress is an event log in
+  IndexedDB (`activity.ts`, `src/storage/`); dashboard numbers are computed from it.
 
 To add an algorithm, follow `docs/adding-an-algorithm.md`. The type checker and
 `tests/registry.test.ts` report most omissions.
@@ -57,5 +65,6 @@ To add an algorithm, follow `docs/adding-an-algorithm.md`. The type checker and
 - Use color tokens from `globals.css` (`bg-surface`, `text-muted`, `tone-*`), never raw colors.
 - Icon-only controls use `IconButton`, which provides the label and tooltip. Near the right edge, give
   the tooltip `align: "end"`, because hidden tooltips still cause overflow.
+- Never claim that an algorithm is always faster, or that a search without a result proves correctness.
 - Every visible control must work. No placeholders and no invented statistics. Counts come from the
   catalog.

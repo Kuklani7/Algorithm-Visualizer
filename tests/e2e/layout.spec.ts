@@ -37,6 +37,30 @@ for (const [width, height] of SIZES)
     }
   });
 
+const TOOLS = [
+  "/compare",
+  "/benchmark",
+  "/counterexamples",
+  "/practice",
+  "/practice?mode=manual",
+  "/challenges",
+  "/challenges?id=mst-weight",
+  "/recommend",
+  "/correctness",
+  "/dashboard",
+];
+for (const [width, height] of [...SIZES, [1366, 768] as const])
+  for (const theme of ["light", "dark"])
+    test(`no tool overflows at ${width}×${height} in the ${theme} theme`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("algoscope-theme", t), theme);
+      await page.setViewportSize({ width, height });
+      for (const path of TOOLS) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectNoOverflow(page);
+      }
+    });
+
 test("the theme changes and is remembered", async ({ page }) => {
   await page.goto("/algorithms/graphs/dijkstra");
   const html = page.locator("html");

@@ -46,6 +46,15 @@
   --g5: #0e7490;
   --g6: #a16207;
   --g7: #475569;
+  /* Chart series, in a fixed order that stays distinct with color vision deficiencies. */
+  --s0: #257de0;
+  --s1: #f47230;
+  --s2: #00b894;
+  --s3: #f2a600;
+  --s4: #ee7fac;
+  --s5: #008a17;
+  --s6: #6a4ce2;
+  --s7: #ec4647;
   --group-mix: 82%;
   --group-base: #ffffff;
 }
@@ -94,6 +103,15 @@
   --g5: #22d3ee;
   --g6: #facc15;
   --g7: #cbd5e1;
+  /* Chart series, in a fixed order that stays distinct with color vision deficiencies. */
+  --s0: #338ced;
+  --s1: #e76624;
+  --s2: #00a888;
+  --s3: #d28e05;
+  --s4: #e24d8b;
+  --s5: #0aac23;
+  --s6: #9887ef;
+  --s7: #eb6263;
   --group-mix: 68%;
   --group-base: #0b1220;
 }

@@ -17,8 +17,8 @@ const config = [
   ...nextTypescript,
   prettier,
   {
-    // Algorithms and the engine must stay free of React, the DOM and app state.
-    files: ["src/algorithms/**", "src/engine/**"],
+    // Everything that computes must stay free of React, the DOM and app state.
+    files: ["src/{algorithms,engine,strategies,compare,benchmark,counterexamples,learning}/**"],
     rules: {
       "no-restricted-imports": [
         "error",
