@@ -19,7 +19,7 @@ in the score after an undo.
 
 ## Challenges
 
-`challenges/` contains 40 challenges: 15 for beginners, 16 intermediate and 9 advanced. A `Challenge`
+`challenges/` contains 46 challenges: 16 for beginners, 19 intermediate and 11 advanced. A `Challenge`
 creates an `Instance` from a seed, with a statement, a figure, hints, an explanation and `check`.
 
 - `check` validates the answer against the problem. Any shortest path or any minimum spanning tree is

@@ -14,3 +14,7 @@ export { prim } from "./prim";
 export { tarjan } from "./tarjan";
 export { topologicalSort } from "./topological-sort";
 export { zeroOneBfs } from "./zero-one-bfs";
+export { bipartiteMatching } from "./bipartite-matching";
+export { boruvka } from "./boruvka";
+export { dagShortestPath } from "./dag-shortest-path";
+export { edmondsKarp } from "./edmonds-karp";

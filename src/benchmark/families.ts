@@ -8,6 +8,7 @@ import * as dynamic from "./raw/dynamic";
 import * as graph from "./raw/graph";
 import * as search from "./raw/searches";
 import * as sorts from "./raw/sorts";
+import * as strings from "./raw/strings";
 import { disjointSets } from "./raw/union-find";
 import { defineFamily, type Core, type Dimensions, type Family } from "./types";
 
@@ -500,6 +501,40 @@ const unionFind = defineFamily({
   note: "One run builds the sets with n unions and then performs n finds. The times are for the whole run.",
 });
 
+const matching = defineFamily<strings.MatchData>({
+  id: "string-matching",
+  name: "String matching",
+  category: "Strings",
+  sizeName: "Length of the text",
+  size: { min: 20, max: 200_000 },
+  quick: { from: 1000, to: 10_000 },
+  distributions: data.MATCH_DISTRIBUTIONS,
+  metrics: ["comparisons", "memory"],
+  cores: [
+    core(
+      "naive-string-matching",
+      strings.naive,
+      (d, x) => (x === "periodic" ? n(d) * (d.m ?? 1) : n(d)),
+      (x) => (x === "periodic" ? "n · m" : "n"),
+    ),
+    core("knuth-morris-pratt", strings.kmp, (d) => n(d) + (d.m ?? 0), "n + m"),
+    core("z-algorithm", strings.zMatch, (d) => n(d) + (d.m ?? 0), "n + m"),
+  ],
+  generate: data.generateMatch,
+  copy: (d) => d,
+  dimensions: (d) => ({ n: d.text.length, m: d.pattern.length }),
+  expect: (size) => ({ n: size, m: data.patternLength(size) }),
+  digest: (output, { text, pattern }) => {
+    const found = output as readonly number[];
+    return found.every((s) => text.startsWith(pattern, s))
+      ? `${found.length} matches: ${found.slice(0, 20).join(", ")}`
+      : "wrong position";
+  },
+  preview: (d) =>
+    `Pattern ${d.pattern.slice(0, 24)}${d.pattern.length > 24 ? "…" : ""} in ${d.text.slice(0, 60)}${d.text.length > 60 ? "…" : ""}`,
+  note: "The pattern has a tenth of the length of the text, but at most 200 characters.",
+});
+
 export const FAMILIES: readonly Family[] = [
   sorting,
   searching,
@@ -512,6 +547,7 @@ export const FAMILIES: readonly Family[] = [
   fibonacci,
   lcs,
   knapsack,
+  matching,
   unionFind,
 ];
 

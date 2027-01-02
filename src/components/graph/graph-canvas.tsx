@@ -215,7 +215,7 @@ export function GraphCanvas({ input, field, view }: GraphCanvasProps) {
       <div
         role="group"
         aria-label="Zoom"
-        className="absolute right-3 bottom-3 flex flex-col gap-0.5 rounded-xl border bg-surface/95 p-0.5 shadow-sm"
+        className="canvas-tool absolute right-3 bottom-3 flex flex-col gap-0.5 rounded-xl border bg-surface/95 p-0.5 shadow-sm"
       >
         <IconButton
           icon={ZoomIn}

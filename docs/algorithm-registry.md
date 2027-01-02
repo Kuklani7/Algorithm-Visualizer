@@ -2,12 +2,12 @@
 
 An entry has four parts, all keyed by the same id. The id is also its address.
 
-| Part           | File                                   | Loaded                   |
-| -------------- | -------------------------------------- | ------------------------ |
-| Metadata       | `src/algorithms/catalog.ts`            | With the landing page    |
-| Implementation | `src/algorithms/loaders.ts` → category | When the entry is opened |
-| Article        | `src/content/*.ts`                     | At build time            |
-| Reference code | `src/content/code/<id>.{java,py}`      | At build time            |
+| Part           | File                                     | Loaded                   |
+| -------------- | ---------------------------------------- | ------------------------ |
+| Metadata       | `src/algorithms/catalog.ts`              | With the landing page    |
+| Implementation | `src/algorithms/loaders.ts` → category   | When the entry is opened |
+| Article        | `src/content/*.ts`                       | At build time            |
+| Reference code | `src/content/code/<id>.{java,py,cpp,ts}` | At build time            |
 
 `AlgorithmId` is derived from the keys of `CATALOG`. The loaders and the articles are typed as records
 over that union, so a missing part is a type error. A missing code file fails the build.

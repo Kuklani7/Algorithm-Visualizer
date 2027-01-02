@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { edgeGeometry, placeLabels, VERTEX_RADIUS } from "@/components/visualization/geometry";
-import { layoutTree } from "@/components/visualization/tree-layout";
+import { edgeGeometry, placeLabels, VERTEX_RADIUS } from "@/utils/graph-geometry";
+import { layoutTree } from "@/utils/tree-layout";
 import { GRAPH_TEMPLATES } from "@/data/graph-templates";
 import {
   addEdge,

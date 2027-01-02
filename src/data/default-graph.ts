@@ -91,6 +91,30 @@ export const DAG_EXAMPLE = input(
     "AC AD BD CE CF DF DG EH FH GH",
   ),
 );
+/** The first path A, B, D, F blocks a better one, so a later path has to send flow back from D to B. */
+export const FLOW_EXAMPLE = input(
+  buildGraph(
+    true,
+    "A 60 215, B 220 90, C 220 340, D 420 90, E 420 340, F 580 215",
+    "AB4 AC8 BD4 BE6 CD5 CE2 DF4 EF7",
+  ),
+  "F",
+);
+export const DAG_PATH_EXAMPLE = input(
+  buildGraph(
+    true,
+    "A 60 215, B 200 90, C 200 340, D 350 215, E 490 90, F 490 340, G 620 215",
+    "AB3 AC6 BC2 BD7 CD-1 CF4 DE2 DF1 EG3 FG6",
+  ),
+  "G",
+);
+export const MATCHING_EXAMPLE = input(
+  buildGraph(
+    false,
+    "A 150 70, B 150 180, C 150 290, D 150 400, E 460 70, F 460 180, G 460 290, H 460 400",
+    "AE AF BE CF CG DG DH",
+  ),
+);
 export const STRONG_EXAMPLE = input(
   buildGraph(
     true,

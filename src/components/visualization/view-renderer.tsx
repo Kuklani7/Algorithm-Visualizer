@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import type { View } from "@/types/view";
 
-const loading = () => <p className="text-sm text-muted">Loading…</p>;
+// Takes about the height of a view, so that the panels around it do not jump when it arrives.
+const loading = () => <p className="min-h-40 text-sm text-muted">Loading…</p>;
 
 // One chunk per renderer: an array page never downloads the timeline.
 const ArrayView = dynamic(() => import("./array-view").then((m) => m.ArrayView), { loading });

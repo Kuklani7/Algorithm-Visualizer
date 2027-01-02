@@ -112,7 +112,7 @@ function Proof({ entry, algorithm }: { entry: Correctness; algorithm: AlgorithmM
             onSpeed={playback.setSpeed}
           />
         </section>
-        <LanePanel run={run} lane={0} playback={playback} />
+        <LanePanel heading="h2" run={run} lane={0} playback={playback} />
         <Button icon={Dices} onClick={() => setSeed(seed + 1)}>
           Another input
         </Button>

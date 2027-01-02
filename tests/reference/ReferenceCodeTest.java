@@ -38,6 +38,9 @@ class ReferenceCodeTest {
         dynamicProgramming();
         greedyAndDivide();
         structures();
+        networksStringsAndBacktracking();
+        cuttingAndSplitting();
+        moreStructures();
         System.out.println(checked + " Java checks passed");
     }
 
@@ -285,5 +288,162 @@ class ReferenceCodeTest {
         equal(List.of(sets.union(0, 1), sets.union(1, 2), sets.union(0, 2)), List.of(true, true, false));
         equal(sets.components(), 4);
         equal(sets.find(0) == sets.find(2), true);
+    }
+
+    static List<Integer> occurrences(String text, String pattern) {
+        List<Integer> found = new ArrayList<>();
+        for (int i = 0; i < text.length(); i++) if (text.startsWith(pattern, i)) found.add(i);
+        return found;
+    }
+
+    static String word(int length, String letters) {
+        StringBuilder word = new StringBuilder();
+        for (int i = 0; i < length; i++) word.append(letters.charAt(RANDOM.nextInt(letters.length())));
+        return word.toString();
+    }
+
+    static void networksStringsAndBacktracking() {
+        for (int trial = 0; trial < 80; trial++) {
+            int n = 2 + RANDOM.nextInt(5);
+            List<Kruskal.Edge> edges = new ArrayList<>();
+            List<Boruvka.Edge> same = new ArrayList<>();
+            List<BellmanFord.Edge> directed = new ArrayList<>();
+            List<List<DagShortestPath.Edge>> dag = new ArrayList<>();
+            int[][] capacity = new int[n][n];
+            for (int u = 0; u < n; u++) {
+                dag.add(new ArrayList<>());
+                for (int v = 0; v < n; v++) {
+                    if (u != v && RANDOM.nextBoolean()) capacity[u][v] = RANDOM.nextInt(7);
+                    if (u >= v || RANDOM.nextDouble() > 0.6) continue;
+                    int w = RANDOM.nextInt(9) - 3;
+                    edges.add(new Kruskal.Edge(u, v, w));
+                    same.add(new Boruvka.Edge(u, v, w));
+                    directed.add(new BellmanFord.Edge(u, v, w));
+                    dag.get(u).add(new DagShortestPath.Edge(v, w));
+                }
+            }
+            List<Boruvka.Edge> forest = Boruvka.spanningForest(n, same);
+            equal(forest.size(), Kruskal.spanningForest(n, edges).size());
+            equal(forest.stream().mapToInt(Boruvka.Edge::weight).sum(), Kruskal.spanningForest(n, edges).stream().mapToInt(Kruskal.Edge::weight).sum());
+            equal(DagShortestPath.distances(dag, 0), BellmanFord.distances(n, directed, 0));
+            int smallestCut = Integer.MAX_VALUE;
+            for (int mask = 1; mask < 1 << (n - 1); mask += 2) { // Contains vertex 0, not n - 1.
+                int cut = 0;
+                for (int u = 0; u < n; u++) for (int v = 0; v < n; v++) if ((mask >> u & 1) == 1 && (mask >> v & 1) == 0) cut += capacity[u][v];
+                smallestCut = Math.min(smallestCut, cut);
+            }
+            equal(EdmondsKarp.maximumFlow(capacity, 0, n - 1), smallestCut);
+
+            String text = word(RANDOM.nextInt(20), "ab");
+            String pattern = word(1 + RANDOM.nextInt(4), "ab");
+            equal(NaiveStringMatching.search(text, pattern), occurrences(text, pattern));
+            equal(KnuthMorrisPratt.search(text, pattern), occurrences(text, pattern));
+            equal(ZAlgorithm.search(text, pattern), occurrences(text, pattern));
+        }
+        equal(BipartiteMatching.match(List.of(List.of(0, 1), List.of(0), List.of(1, 2)), 3), new int[] {1, 0, 2});
+        equal(BipartiteMatching.match(List.of(List.of(0), List.of(0)), 1), new int[] {0});
+        equal(new HashSet<>(SubsetGeneration.subsets(List.of(1, 2, 3, 4))).size(), 16);
+        equal(new HashSet<>(PermutationGeneration.permutations(List.of(1, 2, 3, 4))).size(), 24);
+        int[] counts = new int[7];
+        for (int n = 1; n <= 7; n++) counts[n - 1] = NQueens.solve(n).size();
+        equal(counts, new int[] {1, 0, 0, 2, 10, 4, 40});
+        String puzzle = "200080300060070084030500209000105408000000000402706000301007040720040060004010003";
+        int[][] board = new int[9][9];
+        for (int i = 0; i < 81; i++) board[i / 9][i % 9] = puzzle.charAt(i) - '0';
+        equal(Sudoku.solve(board), true);
+        for (int i = 0; i < 9; i++) {
+            Set<Integer> row = new HashSet<>(), column = new HashSet<>(), box = new HashSet<>();
+            for (int k = 0; k < 9; k++) {
+                char given = puzzle.charAt(9 * i + k);
+                if (given != '0') equal(board[i][k], given - '0');
+                row.add(board[i][k]);
+                column.add(board[k][i]);
+                box.add(board[i / 3 * 3 + k / 3][i % 3 * 3 + k % 3]);
+            }
+            equal(List.of(row.size(), column.size(), box.size()), List.of(9, 9, 9));
+        }
+    }
+
+    static void cuttingAndSplitting() {
+        equal(UnboundedKnapsack.solve(new int[] {2, 3}, new int[] {3, 5}, 7).value(), 11);
+        equal(UnboundedKnapsack.solve(new int[] {5}, new int[] {3}, 4), new UnboundedKnapsack.Solution(0, List.of()));
+        equal(RodCutting.cut(new int[] {1, 5, 8, 9}), new RodCutting.Solution(10, List.of(2, 2)));
+        equal(MatrixChainMultiplication.plan(new int[] {10, 30, 5, 60}), new MatrixChainMultiplication.Plan(4500, "((A1 A2) A3)"));
+        equal(MatrixChainMultiplication.plan(new int[] {30, 35, 15, 5, 10, 20, 25}).cost(), 15125L);
+        for (int trial = 0; trial < 60; trial++) {
+            int[] numbers = array(1 + RANDOM.nextInt(7), 1, 12);
+            String s = word(RANDOM.nextInt(9), "abc");
+            boolean possible = false;
+            for (int mask = 0; mask < 1 << numbers.length; mask++) {
+                int difference = 0;
+                for (int i = 0; i < numbers.length; i++) difference += (mask >> i & 1) == 1 ? numbers[i] : -numbers[i];
+                possible |= difference == 0;
+            }
+            equal(PartitionEqualSubsetSum.canPartition(numbers), possible);
+            String found = LongestPalindromicSubsequence.find(s);
+            String reversed = new StringBuilder(s).reverse().toString();
+            equal(found, new StringBuilder(found).reverse().toString());
+            equal(LongestCommonSubsequence.find(found, s), found); // It is a subsequence of s …
+            equal(found.length(), LongestCommonSubsequence.find(s, reversed).length()); // … and longest.
+        }
+    }
+
+    static int blackHeight(RedBlackTree.Node node, List<Integer> keys) {
+        if (node == null) return 1;
+        for (RedBlackTree.Node child : node.child) {
+            if (child != null) equal(child.parent == node && !(node.red && child.red), true);
+        }
+        int left = blackHeight(node.child[0], keys);
+        keys.add(node.key);
+        equal(blackHeight(node.child[1], keys), left);
+        return left + (node.red ? 0 : 1);
+    }
+
+    static void moreStructures() {
+        DoublyLinkedList linked = new DoublyLinkedList();
+        List<DoublyLinkedList.Node> nodes = new ArrayList<>();
+        CircularDeque deque = new CircularDeque();
+        ArrayDeque<Integer> line = new ArrayDeque<>();
+        RedBlackTree tree = new RedBlackTree();
+        TreeSet<Integer> keys = new TreeSet<>();
+        int[] values = array(12, -20, 20);
+        SegmentTree lowest = new SegmentTree(values, Math::min, Integer.MAX_VALUE);
+        FenwickTree sums = new FenwickTree(values);
+        for (int i = 0; i < 1500; i++) {
+            int action = RANDOM.nextInt(6);
+            if (nodes.isEmpty() || action == 0) nodes.add(0, linked.insertHead(i));
+            else if (action == 1) nodes.add(linked.insertTail(i));
+            else if (action == 2) {
+                int at = RANDOM.nextInt(nodes.size());
+                nodes.add(at + 1, linked.insertAfter(nodes.get(at), i));
+            } else linked.delete(nodes.remove(RANDOM.nextInt(nodes.size())));
+            List<Integer> model = new ArrayList<>(nodes.stream().map(node -> node.value).toList());
+            equal(linked.forward(), model);
+            Collections.reverse(model);
+            equal(linked.backward(), model);
+
+            if (line.isEmpty() || action == 0) { deque.pushFront(i); line.addFirst(i); }
+            else if (action < 3) { deque.pushBack(i); line.addLast(i); }
+            else if (action == 3) equal(deque.popFront(), line.removeFirst());
+            else equal(deque.popBack(), line.removeLast());
+            equal(deque.size(), line.size());
+
+            int key = RANDOM.nextInt(50);
+            if (RANDOM.nextDouble() < 0.52) { tree.insert(key); keys.add(key); }
+            else { tree.delete(key); keys.remove(key); }
+            List<Integer> inorder = new ArrayList<>();
+            blackHeight(tree.root, inorder);
+            equal(inorder, new ArrayList<>(keys));
+            equal(tree.find(key) != null, keys.contains(key));
+
+            int left = RANDOM.nextInt(12);
+            int right = left + RANDOM.nextInt(12 - left);
+            int x = RANDOM.nextInt(41) - 20;
+            lowest.update(left, x);
+            sums.add(left + 1, x - values[left]);
+            values[left] = x;
+            equal(lowest.query(left, right), Arrays.stream(values, left, right + 1).min().getAsInt());
+            equal(sums.rangeSum(left + 1, right + 1), (long) Arrays.stream(values, left, right + 1).sum());
+        }
     }
 }

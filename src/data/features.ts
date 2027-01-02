@@ -23,6 +23,6 @@ export const FEATURES: readonly { icon: LucideIcon; title: string; description: 
     icon: Gauge,
     title: "Explanations That Go Deeper",
     description:
-      "Every algorithm comes with its complexity, a correctness argument, common mistakes, and reference code in Java and Python.",
+      "Every algorithm comes with its complexity, a correctness argument, common mistakes, and reference code in Java, Python, C++ and TypeScript.",
   },
 ];

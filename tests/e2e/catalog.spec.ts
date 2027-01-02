@@ -31,8 +31,8 @@ for (const { id, name, href, time } of ALL_ENTRIES) {
     for (const section of SECTIONS)
       await expect(page.getByRole("heading", { name: section, exact: true })).toBeAttached();
     await expect(page.getByRole("heading", { name: `Time complexity: ${time}` })).toBeAttached();
-    await page.locator("summary", { hasText: /^Python$/ }).click();
-    await expect(page.locator("pre:visible", { hasText: "def " })).toBeVisible();
+    await page.locator("[data-code]").getByText("Python", { exact: true }).click();
+    await expect(page.locator('[data-code="python"] pre')).toContainText("def ");
     await expectNoOverflow(page);
   });
 }

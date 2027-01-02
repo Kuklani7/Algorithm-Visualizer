@@ -26,7 +26,7 @@ import { createRandomGraph } from "@/utils/random-graph";
 import { INPUT_CLASS, NumberInput } from "./draft-input";
 import { FieldEditor } from "./field-editor";
 import { editGrid, GridTools, useGridTool } from "./grid-tools";
-import { fitBox } from "@/components/visualization/geometry";
+import { fitBox } from "@/utils/graph-geometry";
 
 /** Editors for a set of fields that are not tied to the playground. */
 export function InputEditor({

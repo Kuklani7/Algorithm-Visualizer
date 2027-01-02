@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { seo } from "@/data/seo";
 import { ArrowRight } from "lucide-react";
 import {
   ALL_ENTRIES,
@@ -10,12 +12,16 @@ import {
 import { bfs } from "@/algorithms/graph/bfs";
 import { dfs } from "@/algorithms/graph/dfs";
 import { AlgorithmPreview } from "@/components/landing/algorithm-preview";
+import { LearningPreview } from "@/components/landing/learning-preview";
 import { HeroTraversal } from "@/components/landing/hero-traversal";
+import { StartPoints } from "@/components/landing/start-points";
 import { ToolPreviews } from "@/components/landing/tool-previews";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ButtonLink } from "@/components/ui/button-link";
 import { FEATURES } from "@/data/features";
 import { SITE } from "@/data/site";
+
+export const metadata: Metadata = seo("/");
 
 export default function HomePage() {
   return (
@@ -42,8 +48,9 @@ export default function HomePage() {
         </div>
         <HeroTraversal />
       </section>
+      <StartPoints />
 
-      <section aria-labelledby="categories" className="border-t py-14">
+      <section aria-labelledby="categories" className="py-14">
         <h2 id="categories" className="text-2xl font-semibold tracking-tight">
           {ALL_ENTRIES.length} visualizations in {CATEGORY_IDS.length} categories
         </h2>
@@ -104,6 +111,8 @@ export default function HomePage() {
         <ToolPreviews />
       </section>
 
+      <LearningPreview />
+
       <section aria-labelledby="searches" className="border-t py-14">
         <h2 id="searches" className="text-2xl font-semibold tracking-tight">
           Same graph, two different searches
@@ -116,6 +125,28 @@ export default function HomePage() {
           <AlgorithmPreview id="bfs" algorithm={bfs} />
           <AlgorithmPreview id="dfs" algorithm={dfs} />
         </div>
+      </section>
+
+      <section aria-labelledby="creator" className="border-t py-14">
+        <h2 id="creator" className="text-2xl font-semibold tracking-tight">
+          About the creator
+        </h2>
+        <p className="mt-2 max-w-[65ch] leading-relaxed text-muted">
+          {SITE.author} studies computer science at the University at Buffalo and built AlgoScope to
+          answer the question that a finished result leaves open: why is this the next step? It is a
+          personal project, not a product of the university.
+        </p>
+        <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-medium text-secondary">
+          <a href={SITE.portfolio} target="_blank" rel="noreferrer" className="hover:underline">
+            Portfolio
+          </a>
+          <a href={SITE.repository} target="_blank" rel="noreferrer" className="hover:underline">
+            Source code on GitHub
+          </a>
+          <Link href="/about" className="hover:underline">
+            How AlgoScope works
+          </Link>
+        </p>
       </section>
     </SiteShell>
   );

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { type CatalogEntry, getEntry, isAlgorithmId } from "@/algorithms/catalog";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Pseudocode } from "@/components/visualization/pseudocode";
+import { CodePanel, type ReferenceCode } from "./code-panel";
 import type { AlgorithmContent } from "@/content/types";
 
 interface AlgorithmArticleProps {
   entry: CatalogEntry;
   content: AlgorithmContent;
   pseudocode: readonly string[];
-  code: { readonly java: string; readonly python: string };
+  code: ReferenceCode;
 }
 
 export function AlgorithmArticle({ entry, content, pseudocode, code }: AlgorithmArticleProps) {
@@ -82,11 +83,11 @@ export function AlgorithmArticle({ entry, content, pseudocode, code }: Algorithm
         </Topic>
         <Topic title="Reference code">
           <p>
-            Written for reading and reuse. The visualization above runs AlgoScope&apos;s own
-            TypeScript implementation, not this code.
+            Written for reading and reuse. It does not run here: the visualization above uses
+            AlgoScope&apos;s own implementation, which also records every step. Only the pseudocode
+            is linked to the steps.
           </p>
-          <CodeBlock language="Java" code={code.java} />
-          <CodeBlock language="Python" code={code.python} />
+          <CodePanel name={entry.id} code={code} />
         </Topic>
       </div>
 
@@ -163,26 +164,5 @@ function BulletList({ items }: { items: readonly string[] }) {
         <li key={item}>{item}</li>
       ))}
     </ul>
-  );
-}
-
-function CodeBlock({ language, code }: { language: string; code: string }) {
-  return (
-    <details className="overflow-hidden rounded-xl border bg-surface">
-      <summary className="px-4 py-2.5 text-sm font-semibold text-fg hover:bg-raised">
-        {language}
-      </summary>
-      <div className="relative border-t">
-        <div className="absolute top-1.5 right-1.5">
-          <CopyButton label={`${language} code`} text={code} />
-        </div>
-        <pre
-          tabIndex={0}
-          className="overflow-x-auto p-4 pr-12 font-mono text-[0.8rem] leading-relaxed text-fg"
-        >
-          {code}
-        </pre>
-      </div>
-    </details>
   );
 }

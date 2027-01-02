@@ -14,11 +14,15 @@ import {
 import { exportCsv, exportJson } from "@/benchmark/experiment";
 import { getFamily } from "@/benchmark/families";
 import { PageHeader } from "@/components/layout/page-header";
+import { SessionActions, SharedSessionNotice } from "@/components/share/session-actions";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { useBenchmark } from "@/hooks/use-benchmark";
 import { useExperiments } from "@/hooks/use-experiments";
+import { useSharedSession } from "@/hooks/use-shared-session";
 import { logActivity } from "@/learning/activity";
+import { SESSION_VERSION } from "@/session/schema";
+import { SessionError } from "@/session/values";
 import { download, fileName } from "@/storage/files";
 import { Configuration } from "./configuration";
 import { History } from "./history";
@@ -37,6 +41,12 @@ export function BenchmarkPage() {
   const isRunning = benchmark.status !== "idle";
   const problems = configProblems(config);
   const { experiment, progress } = benchmark;
+  const shared = useSharedSession("benchmark", ({ session }) => {
+    const [problem] = configProblems(session.config);
+    if (problem) throw new SessionError(problem);
+    setConfig(session.config);
+    setPreset("custom");
+  });
 
   return (
     <>
@@ -45,7 +55,20 @@ export function BenchmarkPage() {
           Measure real running times in your own browser and count the operations behind them. The
           work happens in a background thread, so the page stays usable.
         </p>
+        <div className="mt-4">
+          <SessionActions
+            title={`Benchmark: ${getFamily(config.family)?.name ?? config.family}`}
+            getSession={() => ({ v: SESSION_VERSION, kind: "benchmark", config })}
+          />
+        </div>
       </PageHeader>
+      <SharedSessionNotice
+        problem={shared.problem}
+        opened={shared.opened}
+        onReset={() => void shared.reapply()}
+        onDismiss={shared.dismiss}
+        className="mb-4 rounded-xl"
+      />
       <div className="grid items-start gap-4 pb-14 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <Panel title="Configuration">
@@ -174,17 +197,19 @@ export function BenchmarkPage() {
           ) : (
             !isRunning && <Introduction />
           )}
-          <History
-            store={store}
-            shown={experiment}
-            isRunning={isRunning}
-            onOpen={benchmark.show}
-            onRerun={(e) => {
-              setConfig(e.config);
-              setPreset("custom");
-              benchmark.start(e.config);
-            }}
-          />
+          <div id="history" className="scroll-mt-20">
+            <History
+              store={store}
+              shown={experiment}
+              isRunning={isRunning}
+              onOpen={benchmark.show}
+              onRerun={(e) => {
+                setConfig(e.config);
+                setPreset("custom");
+                benchmark.start(e.config);
+              }}
+            />
+          </div>
         </div>
       </div>
     </>

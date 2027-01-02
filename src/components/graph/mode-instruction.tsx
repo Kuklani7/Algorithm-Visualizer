@@ -30,7 +30,7 @@ export function ModeInstruction({
     selection?.kind === "edge" ? graph.edges.find((e) => e.id === selection.id) : undefined;
 
   return (
-    <div className="pointer-events-none absolute top-2.5 right-3 left-16 flex justify-center">
+    <div className="canvas-tool pointer-events-none absolute top-2.5 right-3 left-16 flex justify-center">
       <div className="pointer-events-auto rounded-lg border bg-surface/95 px-3 py-1.5 text-center text-[0.8rem] shadow-sm">
         <p role="status" className={selection ? "sr-only" : undefined}>
           <span className="font-semibold">{definition?.label}. </span>

@@ -12,6 +12,8 @@ export type Category =
   | "dynamic-programming"
   | "greedy"
   | "divide-and-conquer"
+  | "strings"
+  | "backtracking"
   | "data-structures";
 export type Difficulty = "Beginner" | "Intermediate" | "Advanced";
 

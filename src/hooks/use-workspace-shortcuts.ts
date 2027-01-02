@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { useSettingsStore } from "@/store/settings-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 
 /** Space plays or pauses, arrows step, Home and End jump, R restarts, Escape cancels an edit. */
@@ -7,6 +8,7 @@ export function useWorkspaceShortcuts(rootRef: RefObject<HTMLElement | null>): v
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as Element;
       if (event.defaultPrevented || event.altKey) return;
+      if (!useSettingsStore.getState().settings.shortcuts) return;
       if (target.closest("input:not([type=range]), select, textarea")) return;
 
       const store = useWorkspaceStore.getState();

@@ -1,19 +1,19 @@
 # Roadmap
 
-Phases 1 to 5 are implemented; see [PROGRESS.md](PROGRESS.md). The rest are ideas, not commitments.
-None of them has been started.
+Everything planned so far is implemented; see [PROGRESS.md](PROGRESS.md). These are ideas, not commitments.
 
-## Larger ideas
+## Next
 
 - Deployment to Vercel
-- Links that contain the input of a visualization, comparison or benchmark
-- Benchmarks across several browsers, from exported experiments
-- More manual exercises, for example heap operations and AVL rotations
-- Optional AI tutor
+- Testing with screen readers, in Firefox and in Safari
+- Trying the optional parts against a real Supabase project and the real Claude API
 
-## Smaller ideas
+## Ideas
 
+- Bridges, articulation points and Dinic's algorithm
 - Kadane's algorithm next to the divide and conquer version of maximum subarray
-- Maximum flow, bridges and articulation points
-- Red-black trees and B-trees
+- B-trees and skip lists
 - Diagonal moves and weighted cells for A\*
+- More exercises by hand, for example rotations in balanced trees
+- Results of built exercises that students can send back
+- Translations

@@ -16,7 +16,7 @@ export function ModeToolbar({ field }: { field: GraphField }) {
     <div
       role="group"
       aria-label="Editing mode"
-      className="absolute top-3 left-3 flex flex-col gap-1 rounded-xl border bg-surface/95 p-1 shadow-sm"
+      className="canvas-tool absolute top-3 left-3 flex flex-col gap-1 rounded-xl border bg-surface/95 p-1 shadow-sm"
     >
       {modes.map(({ id, label, icon }) => (
         <IconButton

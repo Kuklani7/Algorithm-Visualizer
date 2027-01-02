@@ -5,6 +5,7 @@ import { DashboardPage } from "@/components/learn/dashboard-page";
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "Your practice results, stored in this browser.",
+  robots: { index: false },
 };
 
 export default function Page() {

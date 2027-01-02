@@ -337,3 +337,115 @@ describe("graph structure", () => {
     expect(g.bfs.run({ graph: graphInput(renamed) }, silent).order).toEqual(["A", "C", "B"]);
   });
 });
+
+describe("Borůvka and shortest paths in a DAG", () => {
+  it("Borůvka finds a forest as light as Kruskal's", () => {
+    fc.assert(
+      fc.property(arbitraryGraph({ directed: false, min: -3, max: 6 }), (graph) => {
+        const a = g.boruvka.run({ graph }, silent);
+        const b = g.kruskal.run({ graph }, silent);
+        expect(a.total).toBe(b.total);
+        expect(a.edges).toHaveLength(graph.graph.vertices.length - a.trees);
+        const forest = {
+          ...graph.graph,
+          edges: graph.graph.edges.filter((e) => a.edges.includes(e.id)),
+        };
+        expect(g.cycleDetection.run({ graph: graphInput(forest) }, silent).cycle).toBeNull();
+      }),
+      RUNS,
+    );
+  });
+
+  it("DAG shortest paths agree with Bellman-Ford and refuse cycles", () => {
+    fc.assert(
+      fc.property(arbitraryGraph({ directed: true, min: -5, max: 9 }), (any) => {
+        const edges = any.graph.edges.filter((e) => e.source < e.target);
+        const graph = { ...any, graph: { ...any.graph, edges } };
+        const a = g.dagShortestPath.run({ graph }, silent);
+        const b = g.bellmanFord.run({ graph }, silent);
+        for (const [id, d] of b.dist) expect(a.dist.get(id) ?? Infinity).toBe(d);
+        if (a.path) expect(pathCost(graph.graph, a.path)).toBe(a.dist.get(graph.target ?? ""));
+      }),
+      RUNS,
+    );
+    const cyclic = graphInput(makeGraph("ABC", "AB BC CA", true), "A", "C");
+    expect(execute(g.dagShortestPath, { graph: cyclic }).issue?.message).toMatch(/cycle/i);
+  });
+});
+
+describe("network flow", () => {
+  it("respects capacities, conserves flow, and matches the smallest cut", () => {
+    fc.assert(
+      fc.property(
+        arbitraryGraph({ directed: true, min: 0, max: 6, maxVertices: 6 }).filter(
+          (i) => i.source !== i.target,
+        ),
+        (graph) => {
+          const { value, flow, side, cut } = g.edmondsKarp.run({ graph }, silent);
+          const { vertices, edges } = graph.graph;
+          const of = (id: string) => flow.get(id) ?? 0;
+          const total = (list: typeof edges) => list.reduce((a, e) => a + of(e.id), 0);
+          for (const e of edges) {
+            expect(of(e.id)).toBeGreaterThanOrEqual(0);
+            expect(of(e.id)).toBeLessThanOrEqual(e.weight);
+          }
+          for (const { id } of vertices) {
+            const net =
+              total(edges.filter((e) => e.source === id)) -
+              total(edges.filter((e) => e.target === id));
+            expect(net).toBe(id === graph.source ? value : id === graph.target ? 0 - value : 0);
+          }
+          const capacity = (inside: ReadonlySet<string>) =>
+            edges
+              .filter((e) => inside.has(e.source) && !inside.has(e.target))
+              .reduce((a, e) => a + e.weight, 0);
+          const found = new Set(side);
+          expect(found.has(graph.source ?? "")).toBe(true);
+          expect(found.has(graph.target ?? "")).toBe(false);
+          expect(capacity(found)).toBe(value);
+          expect(edges.filter((e) => cut.includes(e.id)).reduce((a, e) => a + e.weight, 0)).toBe(
+            value,
+          );
+          // No cut at all is smaller.
+          const inner = vertices
+            .map((v) => v.id)
+            .filter((v) => v !== graph.source && v !== graph.target);
+          for (let mask = 0; mask < 1 << inner.length; mask++)
+            expect(
+              capacity(new Set([graph.source ?? "", ...inner.filter((_, i) => mask & (1 << i))])),
+            ).toBeGreaterThanOrEqual(value);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it("the example needs a backward edge", () => {
+    const { history } = execute(g.edmondsKarp, { graph: g.edmondsKarp.fields.graph.default });
+    expect(history.summaries.some((s) => /backward|takes? back|cancel/i.test(s.text))).toBe(true);
+  });
+
+  it("matches as many pairs as brute force", () => {
+    fc.assert(
+      fc.property(arbitraryGraph({ directed: false, min: 1, max: 1 }), (any) => {
+        const even = (id: string) => id.charCodeAt(0) % 2 === 0;
+        const edges = any.graph.edges.filter((e) => even(e.source) !== even(e.target));
+        const graph = { ...any, graph: { ...any.graph, edges } };
+        const { pairs } = g.bipartiteMatching.run({ graph }, silent);
+        const ends = pairs.flat();
+        expect(new Set(ends).size).toBe(ends.length);
+        for (const [a, b] of pairs) expect(findEdge(graph.graph, a ?? "", b ?? "")).toBeTruthy();
+        const most = (i: number, used: ReadonlySet<string>): number => {
+          const e = edges[i];
+          if (!e) return 0;
+          const skip = most(i + 1, used);
+          return used.has(e.source) || used.has(e.target)
+            ? skip
+            : Math.max(skip, 1 + most(i + 1, new Set([...used, e.source, e.target])));
+        };
+        expect(pairs).toHaveLength(most(0, new Set()));
+      }),
+      RUNS,
+    );
+  });
+});

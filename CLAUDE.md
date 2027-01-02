@@ -1,14 +1,14 @@
 # AlgoScope
 
-Interactive algorithm visualizer: 50 algorithms and 9 data structures. Comparison, benchmarks,
-counterexamples and practice tools are built on the same executions. Phases 1 to 5 are done. Ideas are in
+Interactive algorithm visualizer: 66 algorithms and 14 data structures. Comparison, benchmarks,
+counterexamples, practice, sharing and teaching tools are built on the same executions. Ideas are in
 `ROADMAP.md`; do not start them unless asked. Details are in `docs/`.
 
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm start`
 - `npm test`, `npm run typecheck`, `npm run lint`, `npm run format`
-- `npm run test:e2e` (builds first, needs Chrome), `npm run test:reference` (needs Python)
+- `npm run test:e2e` (builds first, needs Chrome; `E2E_BUILT=1` skips the build), `npm run test:reference` (needs Python)
 
 Before calling work finished, run unit tests, typecheck, lint, build, and the browser tests if the UI
 or an algorithm changed. One unit test file: `node scripts/vitest.mjs run tests/<name>`.
@@ -17,8 +17,8 @@ or an algorithm changed. One unit test file: `node scripts/vitest.mjs run tests/
 
 Data flows one way: `input values` → `execute()` → `ExecutionHistory` → `step.views` → renderers.
 
-- `src/{algorithms,engine,strategies,compare,benchmark,counterexamples,learning}/` are pure TypeScript.
-  ESLint blocks React, DOM and store imports.
+- `src/{algorithms,engine,strategies,compare,benchmark,counterexamples,learning,session,exercises,export,
+tutor,classroom,sync}/` are pure TypeScript. ESLint blocks React, DOM and store imports.
 - `catalog.ts` holds metadata only, because the landing page imports it. `loaders.ts` loads the code.
 - An algorithm declares `fields`; the input panel and the validation are generated from them.
 - A step contains typed views (`src/types/view.ts`). Renderers know views, never algorithms.
@@ -33,6 +33,16 @@ Data flows one way: `input values` → `execute()` → `ExecutionHistory` → `s
 - `src/strategies/` holds flawed rules. They must be labeled and must never enter the catalog.
 - `src/learning/` derives questions, answers and checks from real executions. Progress is an event log in
   IndexedDB (`activity.ts`, `src/storage/`); dashboard numbers are computed from it.
+
+- `src/session/` is the only format for links, files and saved workspaces: inputs, never executions.
+  Whatever comes from outside goes through `parseSession` and `parseValues`.
+- `src/storage/collection.ts` is used for every saved list. `settings-store.ts` holds the settings;
+  `utils/appearance.ts` applies them, also before first paint.
+- `src/export/svg.ts` draws views again for pictures. `palette.ts` repeats the colors of `globals.css`,
+  and a test compares them.
+- Supabase, the tutor and analytics are off unless `data/feature-flags.ts` says otherwise. Without them no
+  control for them may be visible, except that the classroom then connects tabs of one browser.
+- Only `/embed/*` may be framed (`src/security-headers.ts`). It must not read anything saved.
 
 To add an algorithm, follow `docs/adding-an-algorithm.md`. The type checker and
 `tests/registry.test.ts` report most omissions.

@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 import type { Vertex } from "@/types/graph";
 import type { Tone } from "@/types/view";
-import { VERTEX_RADIUS as R } from "./geometry";
+import { VERTEX_RADIUS as R } from "@/utils/graph-geometry";
 import { TONE_NAMES } from "./tones";
 
 interface VertexShapeProps extends SVGProps<SVGGElement> {
@@ -24,6 +24,7 @@ export function VertexShape({
   const details = [endpoint?.toLowerCase(), TONE_NAMES[tone], note].filter(Boolean).join(", ");
   return (
     <g
+      role="img"
       {...groupProps}
       data-vertex={vertex.id}
       data-tone={tone}
@@ -95,7 +96,7 @@ export function VertexShape({
         <text
           y={R + 17}
           textAnchor="middle"
-          className="graph-halo fill-muted font-mono text-[12px] font-medium select-none"
+          className="vertex-note graph-halo fill-muted font-mono text-[12px] font-medium select-none"
         >
           {note}
         </text>

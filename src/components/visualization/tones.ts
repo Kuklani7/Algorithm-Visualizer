@@ -10,6 +10,8 @@ export const TONE_NAMES: Readonly<Record<Tone, string>> = {
   path: "part of the result",
   bad: "conflict",
   off: "excluded",
+  red: "red node",
+  black: "black node",
   g0: "group 1",
   g1: "group 2",
   g2: "group 3",

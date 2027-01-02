@@ -1,5 +1,5 @@
 import type { TreeView as TreeViewData } from "@/types/view";
-import { layoutTree, NODE_HEIGHT } from "./tree-layout";
+import { layoutTree, NODE_HEIGHT } from "@/utils/tree-layout";
 
 export function TreeView({ view }: { view: TreeViewData }) {
   if (view.nodes.length === 0) return <p className="text-sm text-muted">Empty</p>;

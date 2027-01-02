@@ -40,11 +40,12 @@ The type checker leads through most of this: after step 1, `npm run typecheck` l
 3. **Loader.** Add one line to `src/algorithms/loaders.ts`.
 4. **Article.** Add the text to the matching file in `src/content/`. Compare the worked example with
    what the visualization really does on the default input.
-5. **Reference code.** Add `src/content/code/<id>.java` and `<id>.py`, and test both in
+5. **Reference code.** Add `src/content/code/<id>` as `.java`, `.py`, `.cpp` and `.ts`, and test all four in
    `tests/reference/`. The Python test fails if a file is never used.
 6. **Tests.** Compare the answer with an independent solution. `tests/registry.test.ts` and
    `tests/e2e/catalog.spec.ts` pick up the new entry by themselves.
-7. **Progress.** Add a row to `PROGRESS.md` once everything passes.
+7. **Progress.** Add a row to `PROGRESS.md` once everything passes, and run `node scripts/make-images.mjs` against the
+   running site for its link preview.
 
 ## Rules
 
@@ -55,5 +56,5 @@ The type checker leads through most of this: after step 1, `npm run typecheck` l
 
 ## A new kind of view
 
-Add its type to `src/types/view.ts`, a renderer in `src/components/visualization/`, and a case in
-`view-renderer.tsx`. The compiler reports a missing case.
+Add its type to `src/types/view.ts`, a renderer in `src/components/visualization/`, a case in
+`view-renderer.tsx`, and a drawing for exports in `src/export/svg.ts`. The compiler reports a missing case.

@@ -39,6 +39,8 @@ export const eventSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ ...base, kind: z.literal("counterexample"), subject }),
   z.object({ ...base, kind: z.literal("benchmark"), subject }),
+  /** An execution was followed to its last step. Kept once per algorithm. */
+  z.object({ ...base, kind: z.literal("execution"), subject }),
 ]);
 export type ProgressEvent = z.infer<typeof eventSchema>;
 type WithoutBase<E> = E extends unknown ? Omit<E, "id" | "at"> : never;
@@ -86,6 +88,13 @@ export interface Overview {
   readonly byCategory: ReadonlyMap<string, Score>;
   readonly hints: number;
   readonly practiced: ReadonlySet<string>;
+  /** Algorithms whose last step was reached. */
+  readonly executed: ReadonlySet<string>;
+  readonly predicted: ReadonlySet<string>;
+  /** Algorithms that were run by hand to the end, without the solution. */
+  readonly manual: ReadonlySet<string>;
+  /** Problems for which a counterexample was found. */
+  readonly refuted: ReadonlySet<string>;
   readonly manualRuns: number;
   readonly counterexamples: number;
   readonly benchmarks: number;
@@ -136,6 +145,13 @@ export function summarizeProgress(events: readonly ProgressEvent[]): Overview {
     byCategory,
     hints,
     practiced,
+    executed: new Set(of("execution").map((e) => e.subject)),
+    predicted: new Set(of("prediction").map((e) => e.subject)),
+    manual: new Set(
+      sorted.flatMap((e) => (e.kind === "manual" && !e.wasRevealed ? [e.subject] : [])),
+    ),
+    // The subject is "problem/strategy".
+    refuted: new Set(of("counterexample").map((e) => e.subject.split("/")[0] ?? "")),
     manualRuns: of("manual").length,
     counterexamples: of("counterexample").length,
     benchmarks: of("benchmark").length,

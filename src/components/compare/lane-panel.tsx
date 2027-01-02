@@ -18,10 +18,19 @@ interface LanePanelProps {
   playback: SyncedPlayback;
   isExpanded?: boolean;
   onExpand?: () => void;
+  /** The level of the name among the headings of the page. */
+  heading?: "h2" | "h3";
 }
 
 /** One execution of a comparison. */
-export function LanePanel({ run, lane, playback, isExpanded, onExpand }: LanePanelProps) {
+export function LanePanel({
+  run,
+  lane,
+  playback,
+  isExpanded,
+  onExpand,
+  heading: Heading = "h3",
+}: LanePanelProps) {
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   useLaneTimer(playback, lane, speed);
   const controls = playback.lane(lane);
@@ -40,7 +49,7 @@ export function LanePanel({ run, lane, playback, isExpanded, onExpand }: LanePan
     >
       <header className="flex items-start gap-2 border-b py-2 pr-2 pl-4">
         <div className="min-w-0 flex-1">
-          <h3 className="flex flex-wrap items-center gap-x-2 font-semibold">
+          <Heading className="flex flex-wrap items-center gap-x-2 font-semibold">
             {entry ? (
               <Link href={getEntry(entry).href} className="rounded hover:underline">
                 {name}
@@ -54,7 +63,7 @@ export function LanePanel({ run, lane, playback, isExpanded, onExpand }: LanePan
                 {warning}
               </span>
             )}
-          </h3>
+          </Heading>
           <p className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-muted">
             <span>
               Time <span className="font-mono text-fg">{time}</span>

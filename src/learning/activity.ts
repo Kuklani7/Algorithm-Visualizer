@@ -44,10 +44,12 @@ export async function loadActivity(): Promise<void> {
   }
 }
 
-export function logActivity(event: NewEvent): void {
+/** With a fixed `id`, the same thing is only kept once. */
+export function logActivity(event: NewEvent, id: string = crypto.randomUUID()): void {
+  if (useActivity.getState().events.some((e) => e.id === id)) return;
   const complete: ProgressEvent = {
     ...event,
-    id: crypto.randomUUID(),
+    id,
     at: new Date().toISOString(),
   };
   useActivity.setState((s) => ({ events: [...s.events, complete] }));

@@ -52,11 +52,9 @@ export function HistoryList() {
                     : "text-muted hover:bg-raised hover:text-fg",
                 )}
               >
-                <span className="w-7 shrink-0 text-right font-mono tabular-nums opacity-80">
-                  {at + 1}
-                </span>
+                <span className="w-7 shrink-0 text-right font-mono tabular-nums">{at + 1}</span>
                 <span className="shrink-0">{summary.op}</span>
-                <span className="truncate font-normal opacity-80">{summary.text}</span>
+                <span className="truncate font-normal">{summary.text}</span>
               </button>
             </li>
           );

@@ -6,7 +6,9 @@ const heading = { level: 1 } as const;
 test("landing page shows the real counts and leads to every category", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: `${ALL_ENTRIES.length} visualizations in 7 categories` }),
+    page.getByRole("heading", {
+      name: `${ALL_ENTRIES.length} visualizations in ${CATEGORY_IDS.length} categories`,
+    }),
   ).toBeVisible();
   for (const id of CATEGORY_IDS)
     await expect(

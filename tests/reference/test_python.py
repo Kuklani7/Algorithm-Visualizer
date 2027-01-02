@@ -4,6 +4,7 @@ import importlib.util
 import random
 import sys
 from itertools import combinations
+from itertools import permutations as all_orders
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -273,6 +274,137 @@ for i in range(500):
 sets = load("union-find").UnionFind(6)
 assert sets.union(0, 1) and sets.union(1, 2) and not sets.union(0, 2) and sets.components == 4
 assert sets.find(0) == sets.find(2) != sets.find(3)
+
+# Networks, strings and backtracking
+boruvka, dag_paths = load("boruvka").boruvka, load("dag-shortest-path").dag_shortest_paths
+maximum_flow, matching = load("edmonds-karp").edmonds_karp, load("bipartite-matching").maximum_matching
+for _ in range(80):
+    n = rng.randint(2, 6)
+    edges = [(rng.randint(-3, 5), u, v) for u, v in combinations(range(n), 2) if rng.random() < 0.6]
+    assert sum(e[0] for e in boruvka(n, edges)) == sum(e[0] for e in kruskal(range(n), edges))
+    graph = {u: [(v, w) for w, x, v in edges if x == u] for u in range(n)}
+    expected = bellman_ford(range(n), [(u, v, w) for w, u, v in edges], 0)
+    found = dag_paths(graph, 0)[0]
+    assert all(found.get(v, INF) == expected[v] for v in range(n))
+
+    pipes = [(u, v, rng.randint(0, 6)) for u in range(n) for v in range(n) if u != v and rng.random() < 0.5]
+    cut = lambda side: sum(c for u, v, c in pipes if u in side and v not in side)
+    flow, side = maximum_flow(n, pipes, 0, n - 1)
+    assert flow == cut(side) == min(cut({0, *c}) for c in subsets(range(1, n - 1)))
+
+    options = [[v for v in range(4) if rng.random() < 0.4] for _ in range(4)]
+    pairs = [(u, v) for u in range(4) for v in options[u]]
+    valid = [c for c in subsets(pairs) if len({u for u, _ in c}) == len({v for _, v in c}) == len(c)]
+    assert tuple(sorted(matching(options, 4))) in valid and len(matching(options, 4)) == max(map(len, valid))
+
+searches = [load("naive-string-matching").naive_search, load("knuth-morris-pratt").kmp_search, load("z-algorithm").z_search]
+for _ in range(200):
+    text = "".join(rng.choice("ab") for _ in range(rng.randint(0, 20)))
+    pattern = "".join(rng.choice("ab") for _ in range(rng.randint(1, 5)))
+    for search in searches:
+        assert search(text, pattern) == [i for i in range(len(text)) if text.startswith(pattern, i)]
+
+assert sorted(map(tuple, load("subset-generation").subsets([1, 2, 3, 4]))) == sorted(subsets([1, 2, 3, 4]))
+assert list(map(tuple, load("permutation-generation").permutations([1, 2, 3, 4]))) == list(all_orders([1, 2, 3, 4]))
+queens = load("n-queens").n_queens
+assert [len(queens(n)) for n in range(1, 8)] == [1, 0, 0, 2, 10, 4, 40]
+puzzle = "200080300060070084030500209000105408000000000402706000301007040720040060004010003"
+board = [[int(c) for c in puzzle[r * 9 : r * 9 + 9]] for r in range(9)]
+assert load("sudoku").solve_sudoku(board)
+assert all(c == "0" or int(c) == board[i // 9][i % 9] for i, c in enumerate(puzzle))
+for i in range(9):
+    box = [board[i // 3 * 3 + k // 3][i % 3 * 3 + k % 3] for k in range(9)]
+    assert set(board[i]) == {row[i] for row in board} == set(box) == set(range(1, 10))
+
+# Cutting and splitting
+unbounded, rod = load("unbounded-knapsack").unbounded_knapsack, load("rod-cutting").cut_rod
+can_partition, chain = load("partition-equal-subset-sum").can_partition, load("matrix-chain-multiplication").matrix_chain
+palindrome = load("longest-palindromic-subsequence").longest_palindromic_subsequence
+
+
+def chain_cost(p):
+    if len(p) <= 2:
+        return 0
+    return min(chain_cost(p[: k + 1]) + chain_cost(p[k:]) + p[0] * p[k] * p[-1] for k in range(1, len(p) - 1))
+
+
+for _ in range(60):
+    weights, values = [rng.randint(1, 6) for _ in range(3)], [rng.randint(0, 9) for _ in range(3)]
+    best = lambda w: max([0] + [values[i] + best(w - weights[i]) for i in range(3) if weights[i] <= w])
+    value, picked = unbounded(weights, values, 11)
+    assert value == best(11) == sum(values[i] for i in picked) and sum(weights[i] for i in picked) <= 11
+    prices = [rng.randint(0, 20) for _ in range(rng.randint(1, 8))]
+    best = lambda n: max([prices[i] + best(n - i - 1) for i in range(n)], default=0)
+    value, pieces = rod(prices)
+    assert value == best(len(prices)) == sum(prices[i - 1] for i in pieces) and sum(pieces) == len(prices)
+    numbers = [rng.randint(1, 12) for _ in range(6)]
+    assert can_partition(numbers) == any(2 * sum(c) == sum(numbers) for c in subsets(numbers))
+    p = [rng.randint(1, 9) for _ in range(rng.randint(2, 7))]
+    assert chain(p)[0] == chain_cost(p)
+    word = "".join(rng.choice("abc") for _ in range(rng.randint(0, 8)))
+    palindromes = ["".join(c) for c in subsets(word) if c == c[::-1]]
+    assert palindrome(word) in palindromes and len(palindrome(word)) == max(map(len, palindromes))
+assert chain([10, 30, 5, 60]) == (4500, "((A1 A2) A3)")
+
+# More data structures
+double, nodes, model = load("doubly-linked-list").DoublyLinkedList(), [], []
+ends, line = load("deque").Deque(), []
+for value in range(400):
+    action, index = rng.random(), rng.randint(0, max(0, len(nodes) - 1))
+    if action < 0.2 or not nodes:
+        nodes.insert(0, double.insert_head(value)), model.insert(0, value)
+    elif action < 0.4:
+        nodes.append(double.insert_tail(value)), model.append(value)
+    elif action < 0.6:
+        nodes.insert(index + 1, double.insert_after(nodes[index], value)), model.insert(index + 1, value)
+    else:
+        double.delete(nodes.pop(index)), model.pop(index)
+    assert list(double) == model and list(reversed(double)) == model[::-1]
+    if rng.random() < 0.55 or not line:
+        if action < 0.5:
+            ends.push_front(value), line.insert(0, value)
+        else:
+            ends.push_back(value), line.append(value)
+    elif action < 0.5:
+        assert ends.pop_front() == line.pop(0)
+    else:
+        assert ends.pop_back() == line.pop()
+    assert len(ends) == len(line)
+assert raises(IndexError, load("deque").Deque().pop_back)
+
+SegmentTree, FenwickTree = load("segment-tree").SegmentTree, load("fenwick-tree").FenwickTree
+for a in filter(None, arrays):
+    lowest, total, a = SegmentTree(a, min, INF), FenwickTree(a), a[:]
+    for _ in range(8):
+        i, x = rng.randrange(len(a)), rng.randint(-20, 20)
+        lowest.update(i, x), total.add(i + 1, x - a[i])
+        a[i] = x
+        right = rng.randint(i, len(a) - 1)
+        assert lowest.query(i, right) == min(a[i : right + 1])
+        assert total.range_sum(i + 1, right + 1) == sum(a[i : right + 1])
+
+tree, keys = load("red-black-tree").RedBlackTree(), set()
+
+
+def black_height(node):
+    """Checks the color rules and the order, and returns the black nodes per path."""
+    if node is None:
+        return 1, []
+    for child in node.child:
+        assert child is None or (child.parent is node and not (node.red and child.red))
+    (a, left), (b, right) = black_height(node.child[0]), black_height(node.child[1])
+    assert a == b
+    return a + (not node.red), left + [node.key] + right
+
+
+for _ in range(1500):
+    key = rng.randint(0, 50)
+    if rng.random() < 0.52:
+        tree.insert(key), keys.add(key)
+    else:
+        tree.delete(key), keys.discard(key)
+    assert black_height(tree.root)[1] == sorted(keys) and not (tree.root and tree.root.red)
+    assert (tree.find(key) is not None) == (key in keys)
 
 missing = {p.stem for p in CODE.glob("*.py")} - used
 assert not missing, f"Not tested: {missing}"

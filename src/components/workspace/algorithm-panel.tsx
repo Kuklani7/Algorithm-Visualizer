@@ -6,12 +6,15 @@ import { shortNameOf } from "@/algorithms/catalog";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Section } from "@/components/ui/section";
 import { Pseudocode } from "@/components/visualization/pseudocode";
+import { useSettings } from "@/store/settings-store";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { HistoryList } from "./history-list";
+import { StepDetails } from "./step-details";
 import { StepExplanation } from "./step-explanation";
 
 export function AlgorithmPanel({ entry, showLink }: { entry: CatalogEntry; showLink: boolean }) {
   const algorithm = useWorkspaceStore((s) => s.module);
+  const { pseudocode } = useSettings();
   const lines = useWorkspaceStore((s) => s.step?.lines);
   return (
     <div>
@@ -41,8 +44,11 @@ export function AlgorithmPanel({ entry, showLink }: { entry: CatalogEntry; showL
       <Section title="Current operation">
         <StepExplanation />
       </Section>
+      <Section title="Explain this step" defaultOpen={false}>
+        <StepDetails />
+      </Section>
       {algorithm && (
-        <Section title="Pseudocode">
+        <Section title="Pseudocode" key={String(pseudocode)} defaultOpen={pseudocode}>
           <div className="relative -mx-4">
             <div className="absolute -top-0.5 right-1 z-10">
               <CopyButton label="pseudocode" text={algorithm.pseudocode.join("\n")} />

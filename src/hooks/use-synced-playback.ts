@@ -11,12 +11,13 @@ interface Playback {
  * Plays several executions together. There is at most one timer for the shared clock. In
  * independent mode every panel runs its own through `useLaneTimer`.
  * `source` identifies the executions: when it changes, playback starts over and stops.
+ * `start` is the position at the first render.
  */
-export function useSyncedPlayback(source: object, lengths: readonly number[]) {
+export function useSyncedPlayback(source: object, lengths: readonly number[], start = 0) {
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [playback, setPlayback] = useState<Playback>(() => ({
     source,
-    state: sync.initialSync("step", lengths.length),
+    state: sync.seekClock(sync.initialSync("step", lengths.length), start, lengths),
   }));
   let { state } = playback;
   if (playback.source !== source) {

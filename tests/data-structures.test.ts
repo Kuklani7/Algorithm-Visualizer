@@ -1,6 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as ds from "@/algorithms/data-structures";
+import { dequeValues, doubleNodes } from "@/algorithms/data-structures/double-ended";
+import { redBlackKeys, type RedBlackNode } from "@/algorithms/data-structures/red-black-tree";
 import { bucketOf } from "@/algorithms/data-structures/hash-table";
 import { listNodes } from "@/algorithms/data-structures/linear";
 import { balanceOf, keysInOrder, type SearchNode } from "@/algorithms/data-structures/search-trees";
@@ -289,5 +291,153 @@ describe("union-find", () => {
       silent,
     );
     expect([...flat.parent.values()]).toEqual([3, 3, 3, 3]);
+  });
+});
+
+describe("doubly linked list and deque", () => {
+  it("the list matches an array model, and both directions agree", () => {
+    const index = fc.integer({ min: 0, max: 12 });
+    const log = between(
+      key.map((v) => op("insert-head", v)),
+      key.map((v) => op("insert-tail", v)),
+      fc.tuple(index, key).map(([i, v]) => op("insert-at", i, v)),
+      index.map((i) => op("delete-at", i)),
+      fc.constantFrom(op("delete-head"), op("delete-tail"), op("read-backward")),
+    );
+    fc.assert(
+      fc.property(log, (log) => {
+        const model: number[] = [];
+        for (const { op: name, args } of log) {
+          const [a = 0, b = 0] = args.map(Number);
+          const hasRoom = model.length < 12;
+          if (name === "insert-head" && hasRoom) model.unshift(a);
+          if (name === "insert-tail" && hasRoom) model.push(a);
+          if (name === "insert-at" && hasRoom && a <= model.length) model.splice(a, 0, b);
+          if (name === "delete-at" && a < model.length) model.splice(a, 1);
+          if (name === "delete-head") model.shift();
+          if (name === "delete-tail") model.pop();
+        }
+        const list = ds.doublyLinkedList.run({ log }, silent);
+        const forward = doubleNodes(list);
+        expect(forward.map((n) => n.value)).toEqual(model);
+        const backward: number[] = [];
+        for (let node = list.tail; node; node = node.previous) backward.unshift(node.value);
+        expect(backward).toEqual(model);
+      }),
+    );
+  });
+
+  it("the deque matches an array model", () => {
+    const log = between(
+      key.map((v) => op("push-front", v)),
+      key.map((v) => op("push-back", v)),
+      fc.constantFrom(op("pop-front"), op("pop-back"), op("peek")),
+    );
+    fc.assert(
+      fc.property(log, (log) => {
+        const model: number[] = [];
+        for (const { op: name, args } of log) {
+          const x = Number(args[0]);
+          if (name === "push-front" && model.length < 8) model.unshift(x);
+          if (name === "push-back" && model.length < 8) model.push(x);
+          if (name === "pop-front") model.shift();
+          if (name === "pop-back") model.pop();
+        }
+        expect(dequeValues(ds.deque.run({ log }, silent))).toEqual(model);
+      }),
+    );
+  });
+});
+
+describe("segment tree and Fenwick tree", () => {
+  const values = fc.array(fc.integer({ min: -20, max: 20 }), { minLength: 1, maxLength: 12 });
+  const index = fc.nat(11);
+
+  it("answer every range like a direct loop, after any updates", () => {
+    const kind = fc.constantFrom("sum", "min", "max");
+    const updates = fc.array(fc.tuple(index, key), { maxLength: 6 });
+    fc.assert(
+      fc.property(values, kind, updates, index, index, (values, kind, updates, l, r) => {
+        const model = [...values];
+        for (const [i, x] of updates) if (i < model.length) model[i] = x;
+        const log = [...updates.map(([i, x]) => op("update", i, x)), op("query", l, r)];
+        const recorder = new TraceRecorder();
+        const { a } = ds.segmentTree.run({ values, kind, log }, recorder);
+        expect(a).toEqual(model);
+        const part = model.slice(l, r + 1);
+        const result = lastStep(recorder.finish()).result ?? "";
+        if (l > r || r >= model.length) {
+          expect(result).toBe("No answer");
+          return;
+        }
+        const expected =
+          kind === "sum" ? part.reduce((x, y) => x + y, 0) : Math[kind as "min" | "max"](...part);
+        expect(result.split(" is ")[1]).toBe(String(expected));
+      }),
+    );
+  });
+
+  it("prefix and range sums follow additions", () => {
+    const additions = fc.array(fc.tuple(fc.integer({ min: 1, max: 12 }), key), { maxLength: 6 });
+    fc.assert(
+      fc.property(values, additions, index, index, (values, additions, l, r) => {
+        const model = [...values];
+        for (const [i, x] of additions)
+          if (i <= model.length) model[i - 1] = (model[i - 1] ?? 0) + x;
+        const log = additions.map(([i, x]) => op("add", i, x));
+        const answer = (last: Operation) => {
+          const recorder = new TraceRecorder();
+          ds.fenwickTree.run({ values, log: [...log, last] }, recorder);
+          return lastStep(recorder.finish()).result ?? "";
+        };
+        fc.pre(l <= r && r < model.length);
+        const sum = (list: number[]) => String(list.reduce((a, b) => a + b, 0));
+        expect(answer(op("range", l + 1, r + 1)).split(" is ")[1]).toBe(sum(model.slice(l, r + 1)));
+        expect(answer(op("prefix", r + 1)).split(" = ")[1]).toBe(sum(model.slice(0, r + 1)));
+      }),
+    );
+  });
+});
+
+describe("red-black tree", () => {
+  /** Checks order, parents, red rule and returns the number of black nodes on every path. */
+  function blackHeight(node: RedBlackNode | null, low = -Infinity, high = Infinity): number {
+    if (!node) return 1;
+    expect(node.key).toBeGreaterThan(low);
+    expect(node.key).toBeLessThan(high);
+    for (const child of [node.left, node.right]) {
+      if (!child) continue;
+      expect(child.parent).toBe(node);
+      if (node.isRed) expect(child.isRed).toBe(false);
+    }
+    const left = blackHeight(node.left, low, node.key);
+    expect(blackHeight(node.right, node.key, high)).toBe(left);
+    return left + (node.isRed ? 0 : 1);
+  }
+
+  it("keeps its invariants and matches a set after any operations", () => {
+    const small = fc.integer({ min: 0, max: 30 });
+    const log = fc.array(
+      fc.oneof(
+        { weight: 3, arbitrary: small.map((k) => op("insert", k)) },
+        { weight: 2, arbitrary: small.map((k) => op("delete", k)) },
+      ),
+      { maxLength: 80 },
+    );
+    fc.assert(
+      fc.property(log, (log) => {
+        const model = new Set<number>();
+        for (const { op: name, args } of log) {
+          const k = Number(args[0]);
+          if (name === "delete") model.delete(k);
+          else if (model.size < 24) model.add(k);
+        }
+        const { root } = ds.redBlackTree.run({ log }, silent);
+        expect(root?.isRed ?? false).toBe(false);
+        blackHeight(root);
+        expect(redBlackKeys(root)).toEqual([...model].sort(ascending));
+      }),
+      { numRuns: 400 },
+    );
   });
 });

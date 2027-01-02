@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { MotionConfig } from "motion/react";
 import { Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { getGroup, GROUPS, PRESETS, RELATIONS, type ComparisonGroup } from "@/compare/groups";
@@ -11,11 +11,15 @@ import { Transport } from "@/components/controls/transport";
 import { INPUT_CLASS } from "@/components/inputs/draft-input";
 import { InputEditor } from "@/components/inputs/input-editor";
 import { PageHeader } from "@/components/layout/page-header";
+import { SessionActions, SharedSessionNotice } from "@/components/share/session-actions";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useFullscreen } from "@/hooks/use-fullscreen";
+import { useSharedSession } from "@/hooks/use-shared-session";
 import { useSyncedPlayback } from "@/hooks/use-synced-playback";
+import { SESSION_VERSION, type SessionOf } from "@/session/schema";
+import { parseValues, SessionError } from "@/session/values";
 import type { Values } from "@/types/input";
 import { cx, formatList } from "@/utils/format";
 import { LanePanel } from "./lane-panel";
@@ -50,6 +54,15 @@ function fromGroup(group: ComparisonGroup): Selection {
   };
 }
 
+function fromSession({ group: id, lanes, values }: SessionOf<"comparison">): Selection {
+  const group = getGroup(id);
+  if (!group) throw new SessionError("This comparison does not exist here.");
+  const known = group.lanes.filter((l) => lanes.includes(l.id)).map((l) => l.id);
+  if (known.length !== lanes.length || known.length < 2 || known.length > MAX_LANES)
+    throw new SessionError("This comparison uses algorithms that do not exist here.");
+  return { preset: null, group, lanes: known, values: parseValues(group.fields, values) };
+}
+
 export function ComparePage({ requested }: { requested: string | null }) {
   const [selection, setSelection] = useState<Selection>(() => {
     const [first] = GROUPS;
@@ -59,6 +72,12 @@ export function ComparePage({ requested }: { requested: string | null }) {
   const { group, lanes, values, preset } = selection;
   const update = (patch: Partial<Selection>) => setSelection((s) => ({ ...s, ...patch }));
 
+  const clock = useRef(0);
+  const [start, setStart] = useState({ key: 0, step: 0 });
+  const shared = useSharedSession("comparison", ({ session }) => {
+    setSelection(fromSession(session));
+    setStart(({ key }) => ({ key: key + 1, step: session.step ?? 0 }));
+  });
   const runs = useMemo(
     () => group.lanes.filter((l) => lanes.includes(l.id)).map((l) => runLane(group, l, values)),
     [group, lanes, values],
@@ -71,7 +90,27 @@ export function ComparePage({ requested }: { requested: string | null }) {
           Run two to four algorithms on the same input and watch them side by side. Each one gets
           its own copy of the input.
         </p>
+        <div className="mt-4">
+          <SessionActions
+            title={group.name}
+            getSession={() => ({
+              v: SESSION_VERSION,
+              kind: "comparison",
+              group: group.id,
+              lanes: [...lanes],
+              values,
+              step: clock.current,
+            })}
+          />
+        </div>
       </PageHeader>
+      <SharedSessionNotice
+        problem={shared.problem}
+        opened={shared.opened}
+        onReset={() => void shared.reapply()}
+        onDismiss={shared.dismiss}
+        className="mb-4 rounded-xl"
+      />
 
       <div className="grid gap-4 pb-14 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside aria-label="Configuration" className="space-y-4">
@@ -151,7 +190,7 @@ export function ComparePage({ requested }: { requested: string | null }) {
           </Panel>
           <Panel title="Shared input">
             <InputEditor
-              key={`${preset}-${group.id}`}
+              key={`${preset}-${group.id}-${start.key}`}
               fields={group.fields}
               values={values}
               onChange={(patch) => update({ values: { ...values, ...patch } })}
@@ -167,7 +206,14 @@ export function ComparePage({ requested }: { requested: string | null }) {
             </Button>
           </Panel>
         </aside>
-        <Comparison group={group} runs={runs} values={values} />
+        <Comparison
+          key={start.key}
+          group={group}
+          runs={runs}
+          values={values}
+          start={start.step}
+          clockRef={clock}
+        />
       </div>
     </MotionConfig>
   );
@@ -177,16 +223,24 @@ function Comparison({
   group,
   runs,
   values,
+  start,
+  clockRef,
 }: {
   group: ComparisonGroup;
   runs: readonly LaneRun[];
   values: Values;
+  start: number;
+  /** Receives the position of the shared clock, so that it can be saved. */
+  clockRef: RefObject<number>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { isFullscreen, toggleFullscreen } = useFullscreen(ref);
   const [expanded, setExpanded] = useState<string | null>(null);
   const lengths = useMemo(() => runs.map((r) => r.history.length), [runs]);
-  const playback = useSyncedPlayback(runs, lengths);
+  const playback = useSyncedPlayback(runs, lengths, start);
+  useEffect(() => {
+    clockRef.current = playback.state.clock;
+  }, [clockRef, playback.state.clock]);
   const { mode } = playback.state;
   const isIndependent = mode === "independent";
   const shown = runs.some((r) => r.lane.id === expanded) ? expanded : null;

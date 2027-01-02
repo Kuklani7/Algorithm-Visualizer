@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 import type { Edge, Point } from "@/types/graph";
 import type { Tone } from "@/types/view";
-import type { EdgeGeometry } from "./geometry";
+import type { EdgeGeometry } from "@/utils/graph-geometry";
 import { TONE_NAMES } from "./tones";
 
 const THIN: readonly Tone[] = ["idle", "off"];
@@ -24,6 +24,7 @@ export function EdgeShape({
 }: EdgeShapeProps) {
   return (
     <g
+      role="img"
       {...groupProps}
       data-edge={edge.id}
       data-tone={tone}
@@ -62,8 +63,16 @@ export function EdgeShape({
 }
 
 /** Drawn after all edges so that no line crosses a number. */
-export function WeightLabel({ at, weight, tone }: { at: Point; weight: number; tone: Tone }) {
-  const text = String(weight).replace("-", "−");
+export function WeightLabel({
+  at,
+  label,
+  tone,
+}: {
+  at: Point;
+  label: number | string;
+  tone: Tone;
+}) {
+  const text = String(label).replace("-", "−");
   const width = text.length * 8 + 10;
   return (
     <g

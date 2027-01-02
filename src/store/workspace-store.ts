@@ -37,10 +37,19 @@ interface WorkspaceState {
   notice: string | null;
   /** Changes whenever the graph is replaced wholesale, so the canvas can refit. */
   layoutVersion: number;
+  /** Steps at which playback stops, for presentations. */
+  pausePoints: readonly number[];
+}
+
+/** A state to open an algorithm with, for example from a shared link. */
+export interface StartState {
+  readonly values: Values;
+  readonly step: number;
+  readonly speed?: PlaybackSpeed | undefined;
 }
 
 interface WorkspaceActions {
-  open: (id: AlgorithmId) => Promise<void>;
+  open: (id: AlgorithmId, start?: (module: AlgorithmModule) => StartState) => Promise<void>;
   setValues: (patch: Values) => void;
   resetValues: () => void;
   runOperation: (operation: Operation) => void;
@@ -69,6 +78,8 @@ interface WorkspaceActions {
   seek: (index: number) => void;
   tick: () => void;
   setSpeed: (speed: PlaybackSpeed) => void;
+  togglePausePoint: (index: number) => void;
+  clearPausePoints: () => void;
 }
 
 export type WorkspaceStore = WorkspaceState & WorkspaceActions;
@@ -113,6 +124,7 @@ function withExecution(module: AlgorithmModule, values: Values) {
     selection: null,
     edgeSource: null,
     notice: null,
+    pausePoints: [],
   };
 }
 
@@ -161,9 +173,10 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
     edgeSource: null,
     notice: null,
     layoutVersion: 0,
+    pausePoints: [],
 
-    open: async (id) => {
-      if (get().algorithmId === id) {
+    open: async (id, start) => {
+      if (!start && get().algorithmId === id) {
         set({ requestedId: id, loadFailed: false });
         return;
       }
@@ -176,7 +189,25 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
         return;
       }
       // Another algorithm may have been requested while this one was loading.
-      if (get().requestedId !== id || get().algorithmId === id) return;
+      if (get().requestedId !== id) return;
+      if (start) {
+        const { values, step, speed } = start(algorithm);
+        const next = withExecution(algorithm, values);
+        const state = playback.seek(step, next.history.length);
+        set({
+          ...next,
+          playback: state,
+          step: next.history.at(state.index),
+          ...(speed && { speed }),
+          algorithmId: id,
+          past: [],
+          future: [],
+          mode: "select",
+        });
+        refit();
+        return;
+      }
+      if (get().algorithmId === id) return;
 
       const entry = graphEntry(algorithm);
       const previousEntry = graphEntry(get().module);
@@ -301,7 +332,17 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
     pause: () => moveTo(playback.pause(get().playback)),
     restart: () => moveTo(playback.restart(get().history.length)),
     seek: (index) => moveTo(playback.seek(index, get().history.length)),
-    tick: () => moveTo(playback.tick(get().playback, get().history.length)),
+    tick: () => {
+      const next = playback.tick(get().playback, get().history.length);
+      moveTo(get().pausePoints.includes(next.index) ? playback.pause(next) : next);
+    },
     setSpeed: (speed) => set({ speed }),
+    togglePausePoint: (index) =>
+      set(({ pausePoints }) => ({
+        pausePoints: pausePoints.includes(index)
+          ? pausePoints.filter((i) => i !== index)
+          : [...pausePoints, index].sort((a, b) => a - b),
+      })),
+    clearPausePoints: () => set({ pausePoints: [] }),
   };
 });

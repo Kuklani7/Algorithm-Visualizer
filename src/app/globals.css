@@ -116,6 +116,51 @@
   --group-base: #0b1220;
 }
 
+/*
+ * Palette for color vision deficiencies, after Okabe and Ito. Shapes, dashes and badges stay
+ * the same in both palettes.
+ */
+[data-palette="distinct"] {
+  --discovered-fill: #d6ecfa;
+  --discovered-stroke: #2b7fb0;
+  --discovered-text: #0b3a55;
+  --current-fill: #f0e442;
+  --current-stroke: #6b6400;
+  --current-text: #1c1a00;
+  --completed-fill: #0072b2;
+  --completed-stroke: #003f63;
+  --completed-text: #ffffff;
+  --compare-fill: #e69f00;
+  --compare-stroke: #7a5200;
+  --compare-text: #1f1500;
+  --path-fill: #a3346f;
+  --path-stroke: #4a1030;
+  --path-text: #ffffff;
+  --bad-fill: #b34700;
+  --bad-stroke: #b34700;
+  --bad-text: #ffffff;
+}
+.dark[data-palette="distinct"] {
+  --discovered-fill: #123a52;
+  --discovered-stroke: #7cc8f2;
+  --discovered-text: #e6f5fe;
+  --current-stroke: #fff9b0;
+  --completed-stroke: #9fd3f2;
+  --compare-stroke: #ffd98a;
+  --path-stroke: #f3b6d5;
+  --bad-stroke: #ff9a57;
+}
+
+[data-text="large"] {
+  font-size: 112.5%;
+}
+[data-text="larger"] {
+  font-size: 125%;
+}
+[data-notes="off"] .vertex-note {
+  display: none;
+}
+
 @theme inline {
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
@@ -216,6 +261,17 @@
   --t-fill: transparent;
   --t-stroke: var(--unvisited-stroke);
   --t-text: var(--muted);
+}
+/* Nodes of red-black trees. They always carry the word as well. */
+.tone-red {
+  --t-fill: #c62f3a;
+  --t-stroke: #ff8b8f;
+  --t-text: #ffffff;
+}
+.tone-black {
+  --t-fill: #14181f;
+  --t-stroke: #7d8899;
+  --t-text: #ffffff;
 }
 .tone-g0 {
   --t-stroke: var(--g0);
@@ -381,4 +437,64 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Presentations: readable from the last row. Graphs already grow with the window. */
+progress {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+progress::-webkit-progress-value {
+  background: var(--primary);
+}
+progress::-moz-progress-bar {
+  background: var(--primary);
+}
+[data-readonly] .canvas-tool {
+  display: none;
+}
+[data-presentation] .stage-views {
+  zoom: 1.45;
+}
+[data-presentation] .vertex-note {
+  font-size: 1.15em;
+}
+[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --fg: #000000;
+  --muted: #262626;
+  --line: #595959;
+  --grid: transparent;
+  --unvisited-fill: #ffffff;
+  --unvisited-stroke: #000000;
+  --unvisited-text: #000000;
+  --edge-inactive: #404040;
+  --highlight: #8a3a00;
+}
+.dark [data-contrast="high"] {
+  --bg: #000000;
+  --surface: #000000;
+  --fg: #ffffff;
+  --muted: #e5e5e5;
+  --line: #a3a3a3;
+  --unvisited-fill: #000000;
+  --unvisited-stroke: #ffffff;
+  --unvisited-text: #ffffff;
+  --edge-inactive: #c4c4c4;
+  --highlight: #ffc54d;
 }

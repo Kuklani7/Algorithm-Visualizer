@@ -16,7 +16,7 @@ import { sampleGraph } from "../samples";
 import { numeric, right, wrong, type Challenge, type Check } from "./types";
 
 const idsOf = ({ graph }: GraphInput) => sortedVertices(graph).map((v) => v.id);
-const figure = (graph: GraphInput, patch: Partial<Figure> = {}): Figure => ({
+export const figure = (graph: GraphInput, patch: Partial<Figure> = {}): Figure => ({
   graph,
   views: [
     {
@@ -45,7 +45,7 @@ function readOrder(answer: string, ids: readonly VertexId[]): readonly VertexId[
 const isCheck = (x: readonly VertexId[] | Check): x is Check => "isCorrect" in x;
 
 /** Simulates a traversal that may visit neighbors in any order. */
-function traversalProblem(
+export function traversalProblem(
   kind: "bfs" | "dfs",
   input: GraphInput,
   order: readonly VertexId[],
@@ -73,7 +73,7 @@ function traversalProblem(
   }
   return null;
 }
-function referenceOrder(kind: "bfs" | "dfs", input: GraphInput): string {
+export function referenceOrder(kind: "bfs" | "dfs", input: GraphInput): string {
   const order: VertexId[] = [];
   const neighbors = buildAdjacencyList(input.graph);
   const visit = (u: VertexId) => {

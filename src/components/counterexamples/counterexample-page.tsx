@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { MotionConfig } from "motion/react";
-import { CircleCheck, Crosshair, Download, Shrink, TriangleAlert } from "lucide-react";
+import {
+  BookmarkPlus,
+  CircleCheck,
+  Crosshair,
+  Download,
+  Shrink,
+  TriangleAlert,
+} from "lucide-react";
 import { getEntry } from "@/algorithms/catalog";
 import type { Lane } from "@/compare/groups";
 import type { LaneRun } from "@/compare/run";
@@ -12,9 +19,11 @@ import { Transport } from "@/components/controls/transport";
 import { INPUT_CLASS } from "@/components/inputs/draft-input";
 import { InputEditor } from "@/components/inputs/input-editor";
 import { PageHeader } from "@/components/layout/page-header";
+import { SessionActions, SharedSessionNotice } from "@/components/share/session-actions";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { PROBLEMS } from "@/counterexamples/problems";
+import { showToast } from "@/components/ui/toast";
+import { getProblem, PROBLEMS } from "@/counterexamples/problems";
 import {
   inputFor,
   inputProblem,
@@ -24,9 +33,14 @@ import {
 import type { CounterexampleProblem, FlawedStrategy, Verdict } from "@/counterexamples/types";
 import { execute } from "@/engine/execute";
 import { useCounterexampleSearch } from "@/hooks/use-counterexample-search";
+import { useSharedSession } from "@/hooks/use-shared-session";
 import { useSyncedPlayback } from "@/hooks/use-synced-playback";
 import { logActivity } from "@/learning/activity";
+import { SESSION_VERSION, type SessionOf } from "@/session/schema";
+import { parseValues, SessionError } from "@/session/values";
+import { newRecord } from "@/storage/collection";
 import { download, fileName } from "@/storage/files";
+import { notes } from "@/storage/notes";
 import type { GraphInput } from "@/types/graph";
 import type { Values } from "@/types/input";
 import { cx } from "@/utils/format";
@@ -51,6 +65,18 @@ function select(problem: CounterexampleProblem, strategyId?: string | null): Sel
   if (!strategy) throw new Error(`${problem.id} has no strategy.`);
   const example = problem.examples.find((e) => !e.strategies || e.strategies.includes(strategy.id));
   return { problem, strategy, values: arranged(example?.values ?? {}), minimized: null };
+}
+
+function fromSession(session: SessionOf<"counterexample">): Selection {
+  const problem = getProblem(session.problem);
+  const strategy = problem?.strategies.find((s) => s.id === session.strategy);
+  if (!problem || !strategy) throw new SessionError("This strategy does not exist here.");
+  return {
+    problem,
+    strategy,
+    values: parseValues(problem.fields, session.values),
+    minimized: null,
+  };
 }
 
 function laneRun(lane: Lane, values: Values): LaneRun {
@@ -81,6 +107,32 @@ export function CounterexamplePage({
   const change = (next: Selection) => {
     search.reset();
     setSelection(next);
+  };
+
+  const [opened, setOpened] = useState(0);
+  const shared = useSharedSession("counterexample", ({ session }) => {
+    change(fromSession(session));
+    setOpened((n) => n + 1);
+  });
+  const getSession = (): SessionOf<"counterexample"> => ({
+    v: SESSION_VERSION,
+    kind: "counterexample",
+    problem: problem.id,
+    strategy: strategy.id,
+    values,
+  });
+  const keep = async () => {
+    const isSaved = await notes.put({
+      ...newRecord(),
+      version: 1,
+      kind: "counterexample",
+      label: `${problem.title}: ${strategy.name}`.slice(0, 120),
+      algorithm: null,
+      step: null,
+      text: problem.describe(values).slice(0, 2000),
+      session: getSession(),
+    });
+    showToast(isSaved ? "Added to your notes." : (notes.get().problem ?? "Not saved."));
   };
 
   const invalid = useMemo(
@@ -131,7 +183,17 @@ export function CounterexamplePage({
           which it fails, and see the decision that cannot be undone. Everything shown comes from
           running both sides on that input.
         </p>
+        <div className="mt-4">
+          <SessionActions title={`${problem.title}: ${strategy.name}`} getSession={getSession} />
+        </div>
       </PageHeader>
+      <SharedSessionNotice
+        problem={shared.problem}
+        opened={shared.opened}
+        onReset={() => void shared.reapply()}
+        onDismiss={shared.dismiss}
+        className="mb-4 rounded-xl"
+      />
 
       <div className="grid gap-4 pb-14 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside aria-label="Configuration" className="space-y-4">
@@ -198,7 +260,7 @@ export function CounterexamplePage({
           />
           <Panel title="Your own input">
             <InputEditor
-              key={`${problem.id}-${strategy.id}`}
+              key={`${problem.id}-${strategy.id}-${opened}`}
               fields={problem.fields}
               values={values}
               onChange={(patch) =>
@@ -243,6 +305,9 @@ export function CounterexamplePage({
               <div className="flex flex-wrap gap-2">
                 <Button icon={Shrink} onClick={minimize}>
                   Simplify input
+                </Button>
+                <Button icon={BookmarkPlus} onClick={() => void keep()}>
+                  Keep in notes
                 </Button>
                 <Button icon={Download} onClick={save}>
                   Export JSON

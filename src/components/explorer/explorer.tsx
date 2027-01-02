@@ -1,6 +1,7 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import {
@@ -70,6 +71,9 @@ export function Explorer({ initialCategory = null }: { initialCategory?: Categor
 
   return (
     <>
+      <Suspense>
+        <FavoritesFromAddress onFound={setOnlyFavorites} />
+      </Suspense>
       <header className="py-10">
         <h1 className="text-4xl font-semibold tracking-tight">
           {category ? CATEGORIES[category].name : "Algorithms"}
@@ -136,9 +140,7 @@ export function Explorer({ initialCategory = null }: { initialCategory?: Categor
               )}
             >
               {id ? CATEGORIES[id].name : "All"}{" "}
-              <span className="font-normal opacity-80">
-                {id ? entriesIn(id).length : ALL_ENTRIES.length}
-              </span>
+              <span className="font-normal">{id ? entriesIn(id).length : ALL_ENTRIES.length}</span>
             </button>
           ))}
         </div>
@@ -195,6 +197,15 @@ export function Explorer({ initialCategory = null }: { initialCategory?: Categor
   );
 }
 
+/** `?show=favorites` in the address. On its own, so that the page itself stays static. */
+function FavoritesFromAddress({ onFound }: { onFound: (only: boolean) => void }) {
+  const isWanted = useSearchParams().get("show") === "favorites";
+  useEffect(() => {
+    if (isWanted) onFound(true);
+  }, [isWanted, onFound]);
+  return null;
+}
+
 function EntryCard({ entry }: { entry: CatalogEntry }) {
   return (
     <li className="relative flex flex-col rounded-xl border bg-surface p-4 transition-colors hover:border-muted/70">
@@ -225,7 +236,7 @@ function EntryCard({ entry }: { entry: CatalogEntry }) {
           <dd className="font-mono">{entry.space}</dd>
         </div>
       </dl>
-      <p className="relative z-10 mt-auto flex flex-wrap gap-x-3 pt-3 text-xs">
+      <p className="relative z-10 mt-auto flex flex-wrap items-center gap-x-3 pt-2 text-xs">
         <span className="text-muted">Related</span>
         {entry.related
           .filter(isAlgorithmId)
@@ -234,7 +245,7 @@ function EntryCard({ entry }: { entry: CatalogEntry }) {
             <Link
               key={id}
               href={getEntry(id).href}
-              className="rounded text-secondary hover:underline"
+              className="rounded py-1 text-secondary hover:underline"
             >
               {shortNameOf(getEntry(id))}
             </Link>

@@ -24,10 +24,7 @@ export function Pseudocode({ code, activeLines = [] }: PseudocodeProps) {
                 : "border-transparent text-muted",
             )}
           >
-            <span
-              aria-hidden="true"
-              className="w-8 shrink-0 pr-2.5 text-right opacity-70 select-none"
-            >
+            <span aria-hidden="true" className="w-8 shrink-0 pr-2.5 text-right select-none">
               {i + 1}
             </span>
             {/* Long lines wrap with a hanging indent. */}

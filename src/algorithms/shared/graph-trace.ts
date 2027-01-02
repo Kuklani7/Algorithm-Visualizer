@@ -17,6 +17,7 @@ export type StepDetails = Omit<StepInput, "views"> & {
   /** Drawn as the edge under examination for this step only. */
   readonly active?: EdgeId;
   readonly reversed?: boolean;
+  readonly edgeLabels?: GraphView["edgeLabels"];
 };
 
 /** Vertex and edge highlighting shared by all graph algorithms. */
@@ -55,10 +56,10 @@ export class GraphTrace {
     this.#edges.set(id, tone);
   }
 
-  step({ views = [], active, reversed, ...details }: StepDetails): void {
+  step({ views = [], active, reversed, edgeLabels, ...details }: StepDetails): void {
     this.#recorder.step(() => ({
       ...details,
-      views: [this.view(active, reversed), ...views],
+      views: [{ ...this.view(active, reversed), ...(edgeLabels && { edgeLabels }) }, ...views],
     }));
   }
 

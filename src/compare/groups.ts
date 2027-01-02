@@ -10,6 +10,7 @@ import * as graph from "@/algorithms/graph";
 import * as greedy from "@/algorithms/greedy";
 import * as search from "@/algorithms/searching";
 import * as sorting from "@/algorithms/sorting";
+import * as strings from "@/algorithms/strings";
 import { arrayField } from "@/algorithms/shared/array-trace";
 import { graphField } from "@/algorithms/shared/graph-trace";
 import { SHORTEST_PATH_EXAMPLE, ZERO_ONE_EXAMPLE } from "@/data/default-graph";
@@ -261,7 +262,11 @@ export const GROUPS: readonly ComparisonGroup[] = [
     name: "Minimum spanning trees",
     category: "Graph algorithms",
     fields: graph.prim.fields,
-    lanes: [lane("prim", graph.prim), lane("kruskal", graph.kruskal)],
+    lanes: [
+      lane("prim", graph.prim),
+      lane("kruskal", graph.kruskal),
+      lane("boruvka", graph.boruvka),
+    ],
     metrics: [
       { id: "chosen", label: "Edges chosen", counter: "edges chosen" },
       { id: "rejected", label: "Edges rejected", ops: ["Reject edge", "Reject"] },
@@ -354,6 +359,28 @@ export const GROUPS: readonly ComparisonGroup[] = [
         : output === -1
           ? "Not found"
           : `Found at index ${String(output)}`,
+  },
+  {
+    id: "string-matching",
+    name: "String matching",
+    category: "Strings",
+    fields: strings.naiveStringMatching.fields,
+    lanes: [
+      lane("naive-string-matching", strings.naiveStringMatching),
+      lane("knuth-morris-pratt", strings.knuthMorrisPratt),
+      lane("z-algorithm", strings.zAlgorithm),
+    ],
+    metrics: [
+      { id: "comparisons", label: "Character comparisons", counter: "comparisons" },
+      { id: "shifts", label: "Pattern placements", ops: ["Align", "Shift pattern"] },
+    ],
+    relate: same(
+      "All of them report every position of the pattern, so the answers must match. They differ in how often they compare a character that was already read.",
+    ),
+    answer: (output) => {
+      const found = output as readonly number[];
+      return found.length === 0 ? "No match" : `Matches at ${found.join(", ")}`;
+    },
   },
   {
     id: "fibonacci",
@@ -701,6 +728,25 @@ export const PRESETS: readonly ComparisonPreset[] = [
     group: "searching",
     lanes: ["lower-bound", "upper-bound"],
     values: { target: 16 },
+  },
+  {
+    id: "prim-kruskal-boruvka",
+    name: "Three ways to a spanning tree",
+    group: "spanning-trees",
+    lanes: ["prim", "kruskal", "boruvka"],
+  },
+  {
+    id: "naive-kmp",
+    name: "Naive matching and Knuth-Morris-Pratt",
+    group: "string-matching",
+    lanes: ["naive-string-matching", "knuth-morris-pratt"],
+    values: { text: "AAAAAAAAAAAAAAAB", pattern: "AAAAAB" },
+  },
+  {
+    id: "kmp-z",
+    name: "Knuth-Morris-Pratt and the Z algorithm",
+    group: "string-matching",
+    lanes: ["knuth-morris-pratt", "z-algorithm"],
   },
   {
     id: "naive-memo",

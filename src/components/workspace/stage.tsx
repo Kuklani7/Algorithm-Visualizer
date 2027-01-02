@@ -40,14 +40,14 @@ export function Stage() {
             />
           </div>
           {others.length > 0 && (
-            <div className="max-h-1/2 shrink-0 overflow-auto border-t p-3 xl:max-h-none xl:max-w-1/2 xl:border-t-0 xl:border-l">
+            <div className="stage-views max-h-1/2 shrink-0 overflow-auto border-t p-3 xl:max-h-none xl:max-w-1/2 xl:border-t-0 xl:border-l">
               <Views views={others} />
             </div>
           )}
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto bg-bg bg-grid p-4">
-          <div className="flex min-h-full flex-wrap content-center items-center justify-center gap-x-10 gap-y-5">
+          <div className="stage-views flex min-h-full flex-wrap content-center items-center justify-center gap-x-10 gap-y-5">
             <Views views={others} />
             <EditableGrid view={views.find((v) => v.kind === "grid")} />
           </div>

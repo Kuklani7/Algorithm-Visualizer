@@ -11,6 +11,7 @@ export function TableView({ view }: { view: TableViewData }) {
   view.rows.forEach((row, r) =>
     row.cells.forEach((cell, c) => cell.note && notes.set(`${r},${c}`, cell.note)),
   );
+  const endsBlock = (i: number) => view.blocks !== undefined && (i + 1) % view.blocks === 0;
   const note = selected ? notes.get(selected) : undefined;
 
   return (
@@ -28,7 +29,7 @@ export function TableView({ view }: { view: TableViewData }) {
                 scope="col"
                 className="sticky top-0 left-0 z-20 border-r border-b bg-raised px-2 py-1 text-left font-medium text-muted"
               >
-                {view.corner ?? <span className="sr-only">Row</span>}
+                {view.corner || <span className="sr-only">Row</span>}
               </th>
               {view.columns.map((column, c) => (
                 <th
@@ -65,7 +66,15 @@ export function TableView({ view }: { view: TableViewData }) {
                       cell.value.replace(/^-/, "−")
                     );
                   return (
-                    <td key={c} className="p-0.5" data-tone={cell.tone}>
+                    <td
+                      key={c}
+                      className={cx(
+                        "p-0.5",
+                        endsBlock(c) && "border-r-2 border-muted",
+                        endsBlock(r) && "border-b-2 border-b-muted",
+                      )}
+                      data-tone={cell.tone}
+                    >
                       {cell.note && cell.value !== null ? (
                         <button
                           type="button"

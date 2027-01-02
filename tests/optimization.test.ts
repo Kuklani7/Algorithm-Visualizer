@@ -426,3 +426,98 @@ describe("other greedy algorithms", () => {
     expect(parseRequests(" a, b  c,")).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("cutting, splitting and partitioning agree with brute force", () => {
+  it("unbounded knapsack", () => {
+    const item = fc.record({ weight: fc.integer({ min: 1, max: 6 }), value: fc.nat(9) });
+    fc.assert(
+      fc.property(fc.array(item, { maxLength: 4 }), fc.nat(12), (items, capacity) => {
+        const best = (left: number): number =>
+          Math.max(
+            0,
+            ...items.map((i) => (i.weight <= left ? i.value + best(left - i.weight) : 0)),
+          );
+        const answer = dp.unboundedKnapsack.run({ items, capacity }, silent);
+        expect(answer.best).toBe(best(capacity));
+        expect(sum(answer.used.map((u) => u.value))).toBe(answer.best);
+        expect(sum(answer.used.map((u) => u.size))).toBeLessThanOrEqual(capacity);
+      }),
+    );
+  });
+
+  it("rod cutting", () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat(30), { minLength: 1, maxLength: 9 }), (prices) => {
+        const best = (n: number): number =>
+          n === 0
+            ? 0
+            : Math.max(...Array.from({ length: n }, (_, i) => (prices[i] ?? 0) + best(n - i - 1)));
+        const answer = dp.rodCutting.run({ prices }, silent);
+        expect(answer.best).toBe(best(prices.length));
+        expect(sum(answer.used.map((u) => u.value))).toBe(answer.best);
+        expect(sum(answer.used.map((u) => u.size))).toBeLessThanOrEqual(prices.length);
+      }),
+    );
+  });
+
+  it("partition into equal sums", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 1, max: 15 }), { minLength: 1, maxLength: 8 }),
+        (values) => {
+          const half = sum(values) / 2;
+          const exists = subsets(values.length).some(
+            (s) => sum(s.map((i) => values[i] ?? 0)) === half,
+          );
+          const part = dp.partitionEqualSubsetSum.run({ values }, silent);
+          expect(part !== null).toBe(exists);
+          if (!part) return;
+          expect(new Set(part).size).toBe(part.length);
+          expect(sum(part.map((i) => values[i] ?? 0))).toBe(half);
+        },
+      ),
+    );
+  });
+
+  it("matrix chain multiplication", () => {
+    expect(dp.matrixChainMultiplication.run({ sizes: [10, 30, 5, 60] }, silent).cost).toBe(4500);
+    expect(
+      dp.matrixChainMultiplication.run({ sizes: [30, 35, 15, 5, 10, 20, 25] }, silent).cost,
+    ).toBe(15125);
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 2, maxLength: 7 }),
+        (sizes) => {
+          const best = (i: number, j: number): number =>
+            j - i < 2
+              ? 0
+              : Math.min(
+                  ...Array.from({ length: j - i - 1 }, (_, n) => {
+                    const k = i + 1 + n;
+                    return (
+                      best(i, k) + best(k, j) + (sizes[i] ?? 0) * (sizes[k] ?? 0) * (sizes[j] ?? 0)
+                    );
+                  }),
+                );
+          expect(dp.matrixChainMultiplication.run({ sizes }, silent).cost).toBe(
+            best(0, sizes.length - 1),
+          );
+        },
+      ),
+    );
+  });
+
+  it("longest palindromic subsequence", () => {
+    const text = fc.string({ unit: fc.constantFrom("a", "b", "c"), minLength: 1, maxLength: 9 });
+    fc.assert(
+      fc.property(text, (text) => {
+        const found = dp.longestPalindromicSubsequence.run({ text }, silent);
+        const palindromes = subsets(text.length)
+          .map((s) => s.map((i) => text[i]).join(""))
+          .filter((s) => s === [...s].reverse().join(""));
+        expect(palindromes).toContain(found);
+        expect(found).toHaveLength(Math.max(...palindromes.map((s) => s.length)));
+      }),
+    );
+  });
+});

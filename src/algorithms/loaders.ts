@@ -6,6 +6,8 @@ const searching = () => import("./searching");
 const dynamic = () => import("./dynamic-programming");
 const greedy = () => import("./greedy");
 const divide = () => import("./divide-and-conquer");
+const strings = () => import("./strings");
+const backtracking = () => import("./backtracking");
 const structures = () => import("./data-structures");
 
 /** One chunk per category, fetched when one of its algorithms is opened. */
@@ -26,6 +28,10 @@ const LOADERS: Readonly<Record<AlgorithmId, () => Promise<AlgorithmModule>>> = {
   "topological-sort": () => graph().then((m) => m.topologicalSort),
   kosaraju: () => graph().then((m) => m.kosaraju),
   tarjan: () => graph().then((m) => m.tarjan),
+  boruvka: () => graph().then((m) => m.boruvka),
+  "dag-shortest-path": () => graph().then((m) => m.dagShortestPath),
+  "edmonds-karp": () => graph().then((m) => m.edmondsKarp),
+  "bipartite-matching": () => graph().then((m) => m.bipartiteMatching),
 
   "bubble-sort": () => sorting().then((m) => m.bubbleSort),
   "selection-sort": () => sorting().then((m) => m.selectionSort),
@@ -54,6 +60,11 @@ const LOADERS: Readonly<Record<AlgorithmId, () => Promise<AlgorithmModule>>> = {
   "unique-paths": () => dynamic().then((m) => m.uniquePaths),
   "minimum-path-sum": () => dynamic().then((m) => m.minimumPathSum),
   "weighted-interval-scheduling": () => dynamic().then((m) => m.weightedIntervalScheduling),
+  "unbounded-knapsack": () => dynamic().then((m) => m.unboundedKnapsack),
+  "rod-cutting": () => dynamic().then((m) => m.rodCutting),
+  "partition-equal-subset-sum": () => dynamic().then((m) => m.partitionEqualSubsetSum),
+  "matrix-chain-multiplication": () => dynamic().then((m) => m.matrixChainMultiplication),
+  "longest-palindromic-subsequence": () => dynamic().then((m) => m.longestPalindromicSubsequence),
 
   "interval-scheduling": () => greedy().then((m) => m.intervalScheduling),
   "interval-partitioning": () => greedy().then((m) => m.intervalPartitioning),
@@ -66,11 +77,25 @@ const LOADERS: Readonly<Record<AlgorithmId, () => Promise<AlgorithmModule>>> = {
   "count-inversions": () => divide().then((m) => m.countInversions),
   "maximum-subarray": () => divide().then((m) => m.maximumSubarray),
 
+  "naive-string-matching": () => strings().then((m) => m.naiveStringMatching),
+  "knuth-morris-pratt": () => strings().then((m) => m.knuthMorrisPratt),
+  "z-algorithm": () => strings().then((m) => m.zAlgorithm),
+
+  "subset-generation": () => backtracking().then((m) => m.subsetGeneration),
+  "permutation-generation": () => backtracking().then((m) => m.permutationGeneration),
+  "n-queens": () => backtracking().then((m) => m.nQueens),
+  sudoku: () => backtracking().then((m) => m.sudoku),
+
   stack: () => structures().then((m) => m.stack),
   queue: () => structures().then((m) => m.queue),
   "linked-list": () => structures().then((m) => m.linkedList),
+  "doubly-linked-list": () => structures().then((m) => m.doublyLinkedList),
+  deque: () => structures().then((m) => m.deque),
   "binary-search-tree": () => structures().then((m) => m.binarySearchTree),
   "avl-tree": () => structures().then((m) => m.avlTree),
+  "red-black-tree": () => structures().then((m) => m.redBlackTree),
+  "segment-tree": () => structures().then((m) => m.segmentTree),
+  "fenwick-tree": () => structures().then((m) => m.fenwickTree),
   "binary-heap": () => structures().then((m) => m.binaryHeap),
   trie: () => structures().then((m) => m.trie),
   "hash-table": () => structures().then((m) => m.hashTable),

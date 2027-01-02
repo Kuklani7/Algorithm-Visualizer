@@ -70,6 +70,27 @@ export function LinkedView({ view }: { view: LinkedViewData }) {
             />
           );
         })}
+        {view.nodes.map((node, i) => {
+          const j = node.previous ? position.get(node.previous) : undefined;
+          if (j === undefined) return null;
+          // Back pointers run below the line of next pointers.
+          const end = left(j) + WIDTH + 2;
+          const path =
+            j === i - 1
+              ? `M${left(i)} ${Y + 11}H${end}`
+              : `M${left(i) + 12} ${Y + HALF}C${left(i)} ${Y + 48} ${end} ${Y + 48} ${end - 14} ${Y + HALF + 2}`;
+          return (
+            <path
+              key={`previous-${node.id}`}
+              d={path}
+              fill="none"
+              stroke="var(--secondary)"
+              strokeWidth={1.75}
+              strokeDasharray="4 3"
+              markerEnd="url(#linked-arrow)"
+            />
+          );
+        })}
         {view.nodes.map((node, i) => (
           <g key={node.id} data-tone={node.tone} className={`vertex tone-${node.tone}`}>
             <rect

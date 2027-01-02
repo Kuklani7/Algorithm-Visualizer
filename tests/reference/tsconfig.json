@@ -1,0 +1,7 @@
+{
+  // The reference code is written for readers, so it does not use noUncheckedIndexedAccess.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false, "incremental": false, "types": ["node"] },
+  "include": ["*.ts", "../../src/content/code/*.ts"],
+  "exclude": []
+}

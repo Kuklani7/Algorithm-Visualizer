@@ -7,6 +7,8 @@ export const test = base.extend<{ problems: string[] }>({
       const problems: string[] = [];
       page.on("pageerror", (error) => problems.push(error.message));
       page.on("console", (message) => {
+        // Playwright says this itself, because the configuration blocks service workers.
+        if (message.text() === "Service Worker registration blocked by Playwright") return;
         if (["error", "warning"].includes(message.type())) problems.push(message.text());
       });
       await use(problems);

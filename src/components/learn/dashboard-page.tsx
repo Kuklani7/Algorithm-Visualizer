@@ -69,6 +69,12 @@ function describe(e: ProgressEvent): { text: string; outcome: string; href: stri
         outcome: e.subject.replaceAll("-", " "),
         href: "/benchmark",
       };
+    case "execution":
+      return {
+        text: `Visualization: ${nameOf(e.subject)}`,
+        outcome: "followed to the end",
+        href: isAlgorithmId(e.subject) ? getEntry(e.subject).href : "/algorithms",
+      };
   }
 }
 

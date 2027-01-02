@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Metadata } from "next";
+import { seo } from "@/data/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ALL_ENTRIES, CATEGORIES } from "@/algorithms/catalog";
@@ -26,7 +27,13 @@ async function find({ params }: Pick<Props, "params">) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const entry = await find(props);
-  return entry ? { title: entry.name, description: entry.description } : {};
+  return entry
+    ? {
+        title: `${entry.name} visualization`,
+        description: entry.description,
+        ...seo(entry.href, entry.id),
+      }
+    : {};
 }
 
 // Read at build time. As real source files, the examples can be run by tests.
@@ -36,10 +43,12 @@ const readCode = (file: string) =>
 export default async function AlgorithmPage(props: Props) {
   const entry = await find(props);
   if (!entry) notFound();
-  const [algorithm, java, python] = await Promise.all([
+  const [algorithm, java, python, cpp, typescript] = await Promise.all([
     loadAlgorithm(entry.id),
     readCode(`${entry.id}.java`),
     readCode(`${entry.id}.py`),
+    readCode(`${entry.id}.cpp`),
+    readCode(`${entry.id}.ts`),
   ]);
   return (
     <SiteShell
@@ -70,7 +79,7 @@ export default async function AlgorithmPage(props: Props) {
         entry={entry}
         content={ALGORITHM_CONTENT[entry.id]}
         pseudocode={algorithm.pseudocode}
-        code={{ java, python }}
+        code={{ java, python, cpp, typescript }}
       />
       {(entry.id === "bfs" || entry.id === "dfs") && <TraversalComparison />}
     </SiteShell>

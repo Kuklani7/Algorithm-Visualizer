@@ -3,7 +3,7 @@ import type { Edge, GraphInput, Selection, Vertex } from "@/types/graph";
 import type { GraphView } from "@/types/view";
 import { labelsOf } from "@/utils/graph";
 import { EdgeShape, WeightLabel } from "./edge-shape";
-import { edgeGeometry, placeLabels } from "./geometry";
+import { edgeGeometry, placeLabels } from "@/utils/graph-geometry";
 import { VertexShape } from "./vertex-shape";
 
 interface GraphSceneProps {
@@ -58,7 +58,11 @@ export function GraphScene({
         <EdgeShape
           key={edge.id}
           edge={edge}
-          name={showWeights ? `${name}, weight ${edge.weight}` : name}
+          name={
+            showWeights
+              ? `${name}, ${view?.edgeLabels ? `flow ${view.edgeLabels[edge.id]}` : `weight ${edge.weight}`}`
+              : name
+          }
           geometry={geometry}
           tone={tone}
           isSelected={selection?.kind === "edge" && selection.id === edge.id}
@@ -67,7 +71,8 @@ export function GraphScene({
       ))}
       {edges.map(({ edge, tone }, i) => {
         const at = labelPoints[i];
-        return at && <WeightLabel key={edge.id} at={at} weight={edge.weight} tone={tone} />;
+        const label = view?.edgeLabels?.[edge.id] ?? edge.weight;
+        return at && <WeightLabel key={edge.id} at={at} label={label} tone={tone} />;
       })}
       {graph.vertices.map((vertex) => {
         const roles = [

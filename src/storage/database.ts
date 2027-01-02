@@ -3,8 +3,19 @@
  * is missing or blocked, data is kept in memory for the visit and `isPersistent` says so.
  */
 const NAME = "algoscope";
-const VERSION = 1;
-export const STORES = ["experiments", "progress"] as const;
+/** 1: experiments, progress. 3: workspaces, notes, exercises, recovery, sync. */
+const VERSION = 3;
+export const STORES = [
+  "experiments",
+  "progress",
+  "workspaces",
+  "notes",
+  "exercises",
+  /** The last session, so that it survives a closed tab. */
+  "recovery",
+  /** What the account had at the last synchronization. Only used by the optional sync. */
+  "sync",
+] as const;
 export type StoreName = (typeof STORES)[number];
 
 export interface Stored {
@@ -22,7 +33,7 @@ function readable(error: unknown): StorageError {
   const name = error instanceof DOMException ? error.name : "";
   return new StorageError(
     name === "QuotaExceededError"
-      ? "The browser has no space left for this site. Delete saved experiments and try again."
+      ? "The browser has no space left for this site. Delete saved data on the settings page and try again."
       : "The browser could not read or write its local storage.",
   );
 }

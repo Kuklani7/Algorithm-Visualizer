@@ -5,10 +5,13 @@ export const AREAS = [
   "Traversal",
   "Shortest paths",
   "Spanning trees",
+  "Network flow",
   "Sorting",
   "Searching",
   "Dynamic programming",
   "Greedy",
+  "Strings",
+  "Backtracking",
   "Data structures",
   "Complexity",
   "Counterexamples",
@@ -23,7 +26,9 @@ export function areaOf(id: AlgorithmId): Area {
         ? "Shortest paths"
         : /spanning/i.test(subcategory)
           ? "Spanning trees"
-          : "Traversal";
+          : /flow/i.test(subcategory)
+            ? "Network flow"
+            : "Traversal";
     case "sorting":
       return "Sorting";
     case "searching":
@@ -33,6 +38,10 @@ export function areaOf(id: AlgorithmId): Area {
       return "Dynamic programming";
     case "greedy":
       return "Greedy";
+    case "strings":
+      return "Strings";
+    case "backtracking":
+      return "Backtracking";
     case "data-structures":
       return "Data structures";
   }

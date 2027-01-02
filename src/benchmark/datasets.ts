@@ -1,4 +1,5 @@
 /** Reproducible inputs. The same size, options and seed always give the same data. */
+import type { MatchData } from "./raw/strings";
 import { createRandom, randomInt, shuffle } from "@/utils/random";
 import { buildRawGraph, type RawGraph, type RawGrid } from "./raw/graph";
 import type { Items, TextPair } from "./raw/dynamic";
@@ -309,4 +310,26 @@ export function generateUnions(n: number, { distribution, seed }: DatasetOptions
     b: Int32Array.from({ length: n }, pick),
     finds,
   };
+}
+
+export const MATCH_DISTRIBUTIONS = [
+  { id: "random", label: "Random letters", help: "Most mismatches come at the first character." },
+  {
+    id: "periodic",
+    label: "Repeated letter",
+    help: "Almost every character matches, which is the worst case of naive matching.",
+  },
+] as const;
+
+/** The pattern grows with the text, up to 200 characters. */
+export const patternLength = (size: number) => Math.max(2, Math.min(200, Math.floor(size / 10)));
+
+export function generateMatch(size: number, { distribution, seed }: DatasetOptions): MatchData {
+  const m = patternLength(size);
+  if (distribution === "periodic")
+    return { text: "A".repeat(size - 1) + "B", pattern: "A".repeat(m - 1) + "B" };
+  const random = createRandom(seed);
+  const text = Array.from({ length: size }, () => "ACGT"[randomInt(random, 0, 3)]).join("");
+  const at = randomInt(random, 0, size - m);
+  return { text, pattern: text.slice(at, at + m) };
 }

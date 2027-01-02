@@ -5,7 +5,17 @@ import type { EdgeId, VertexId } from "./graph";
  * `g0`–`g7` are categorical, for components, colors of a two-coloring and similar groups.
  */
 export type Tone =
-  "idle" | "frontier" | "current" | "compare" | "done" | "path" | "bad" | "off" | GroupTone;
+  | "idle"
+  | "frontier"
+  | "current"
+  | "compare"
+  | "done"
+  | "path"
+  | "bad"
+  | "off"
+  | "red"
+  | "black"
+  | GroupTone;
 export type GroupTone = "g0" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
 
 export function groupTone(index: number): GroupTone {
@@ -22,6 +32,8 @@ export interface GraphView extends BaseView {
   readonly kind: "graph";
   readonly vertices: Readonly<Record<VertexId, { readonly tone: Tone; readonly note?: string }>>;
   readonly edges: Readonly<Record<EdgeId, Tone>>;
+  /** Shown instead of the weight, e.g. "3/7" for flow and capacity. */
+  readonly edgeLabels?: Readonly<Record<EdgeId, string>>;
   /** Draw every edge backwards (Kosaraju's transposed graph). */
   readonly reversed?: boolean;
 }
@@ -55,6 +67,8 @@ export interface TableCell {
 }
 export interface TableView extends BaseView {
   readonly kind: "table";
+  /** Draws a gap after every so many rows and columns, e.g. the boxes of a Sudoku. */
+  readonly blocks?: number;
   readonly corner?: string;
   readonly columns: readonly string[];
   readonly rows: readonly { readonly label: string; readonly cells: readonly TableCell[] }[];
@@ -125,6 +139,8 @@ export interface LinkedView extends BaseView {
     readonly label: string;
     readonly tone: Tone;
     readonly next: string | null;
+    /** Set for doubly linked lists. `null` is drawn as an end, like a missing `next`. */
+    readonly previous?: string | null;
   }[];
   readonly pointers: readonly { readonly name: string; readonly node: string | null }[];
 }
